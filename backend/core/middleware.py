@@ -16,7 +16,13 @@ BAN_WINDOW = timedelta(minutes=15)
 BAN_DURATION = timedelta(minutes=30)
 PERMANENT_BAN_THRESHOLD = 3
 
+# Convert timedelta to seconds for cache timeouts
+BAN_WINDOW_SECONDS = int(BAN_WINDOW.total_seconds())
+BAN_DURATION_SECONDS = int(BAN_DURATION.total_seconds())
+
 WHITELISTED_IPS = {
+    '0.0.0.0',
+    '172.18.0.1',
     '127.0.0.1',
     '::1',
 }
@@ -43,7 +49,7 @@ def is_ip_banned(ip : str) -> Tuple[bool, Optional[str]]:
     return False, None
 
 def ban_ip(ip : str, reason : str = "Rate limit exceeded", duration : Optional[int] = None):
-    ban_duration = duration or BAN_DURATION
+    ban_duration = duration or BAN_DURATION_SECONDS
     temp_ban_key = f"temp_ban_{ip}"
 
     ban_count_key = f"ban_count_{ip}"
@@ -54,7 +60,7 @@ def ban_ip(ip : str, reason : str = "Rate limit exceeded", duration : Optional[i
         perm_ban_key = f"perm_ban_{ip}"
         cache.set(perm_ban_key,
                   {'reason' : f"Repeated violations : ({ban_count}) times",
-                  'banned_at' : datetime.now().isoformat()}, timeout=60 * 60 * 60 * 24 * 365)
+                  'banned_at' : datetime.now().isoformat()}, timeout=60 * 60 * 24 * 365)
         logger.critical(f"IP {ip} permanently banned after {ban_count} bans.")
         BLACKLISTED_IPS.add(ip)
     else:
@@ -63,7 +69,7 @@ def ban_ip(ip : str, reason : str = "Rate limit exceeded", duration : Optional[i
                    'banned_at' : datetime.now().isoformat(),
                    'expires_at' : (datetime.now() + timedelta(seconds=ban_duration)).isoformat()},
                   timeout=ban_duration)
-        logger.warning(f"IP {ip} temporarily banned for {ban_duration}. Reason: {reason}")
+        logger.warning(f"IP {ip} temporarily banned for {ban_duration} seconds. Reason: {reason}")
 
 
 def track_requests(ip : str, endpoint : str) -> bool:
@@ -71,10 +77,10 @@ def track_requests(ip : str, endpoint : str) -> bool:
     endpoint_key = f"endpoint_{ip}_{endpoint}"
 
     request_count = cache.get(request_key, 0)
-    cache.set(request_key, request_count + 1, timeout=BAN_WINDOW)
+    cache.set(request_key, request_count + 1, timeout=BAN_WINDOW_SECONDS)
 
     endpoint_count = cache.get(endpoint_key, 0)
-    cache.set(endpoint_key, endpoint_count + 1, timeout=BAN_WINDOW)
+    cache.set(endpoint_key, endpoint_count + 1, timeout=BAN_WINDOW_SECONDS)
 
     if request_count >= BAN_THRESHOLD:
         return True

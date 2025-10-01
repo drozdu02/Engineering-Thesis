@@ -1,5 +1,5 @@
-import numpy as np
 import yfinance as yf
+import numpy as np
 from sklearn.preprocessing import MinMaxScaler
 import pandas as pd
 from curl_cffi import requests
@@ -35,7 +35,8 @@ class ProcessData:
         data = data.reset_index()
         return data
 
-    def get_data_arima(self, ticker : str, period="1y") -> pd.DataFrame: #Zmienilem z metody statycznej na obiektowa, wiec jak cos nie bedzie dzialac to trzeba z powrotem zmienic na statyczna!
+    @staticmethod
+    def get_data_arima(ticker : str, period="1y") -> pd.DataFrame: #Zmienilem z metody statycznej na obiektowa, wiec jak cos nie bedzie dzialac to trzeba z powrotem zmienic na statyczna!
         data = yf.download(tickers=ticker, period=period)
         return data
 

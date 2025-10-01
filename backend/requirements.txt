@@ -16,9 +16,10 @@ tensorflow
 scikit-learn
 matplotlib
 pandas
-yfinance
+yfinance==0.2.66
 celery
 redis
+cryptography
 dj-rest-auth[with_social]
 django-allauth
 google-auth
@@ -29,3 +30,4 @@ stock-indicators
 statsmodels
 opencv-python
 dotenv
+curl_cffi==0.13
