@@ -5,6 +5,7 @@ from .src.services.ARIMAModelService import ARIMAModelService
 from .src.services.IndicatorsService import IndicatorsService
 from .src.services.CNNClassificationChartService import CNNClassificationChartService
 from .src.services.SARIMAModelService import SARIMAModelService
+from .src.services.StockInformationService import StockInformationService
 from celery import shared_task
 import os
 
@@ -46,6 +47,27 @@ def ticker_data(ticker: str):
         return service.get_data()
     except Exception as e:
         return {"error": str(e)}
+
+
+@shared_task
+def stock_news(ticker : str):
+    try:
+        service = StockInformationService(ticker=ticker)
+        return service.get_news_data()
+    except Exception as e:
+        return {"error" : str(e)}
+
+
+@shared_task
+def market_status(ticker : str):
+    try:
+        service = StockInformationService(ticker=ticker)
+        return service.get_market_status_data()
+
+    except Exception as e:
+        return {"error" : str(e)}
+
+
 
 @shared_task
 def predict_image(image_path):

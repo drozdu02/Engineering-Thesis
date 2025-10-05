@@ -1,17 +1,20 @@
 'use client';
-import Button from "../button";
+
+import Button from "../security/security-button";
 import TermsAndConditions from "./terms-and-condition";
 import CheckAccount from "../check-account"
 import InputField from "../input-field";
-import CheckBoxField from "./check-box-field"
+import CheckboxField from "../check-box-field";
 import api from "@/app/api/lib/api";
 import { useState } from "react"
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function RegisterForm() {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [acceptedTerms, setAcceptedTerms] = useState(false)
     const [error, setError] = useState('')
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
@@ -27,16 +30,20 @@ export default function RegisterForm() {
         setError('Passwords must be the same.')
         return;
       }
+    if (!acceptedTerms) {
+      toast.error("You must accept the Terms and Conditions to register.")
+      return
+    }
 
       try{
         const res = await api.post('/api/user/register/', {username, email, password});
-        setMessage('Registration successful! Check your email to activate an account.')
+        toast.success('Registration successful! Check your email to activate an account.')
         router.push('/login');
       }catch (err : any){
         if (err.response?.data){
           setMessage(JSON.stringify(err.response.data));
         }else{
-          setMessage('Registration failed.')
+          toast.error('Registration failed.')
         }
       }finally{
         setLoading(false);
@@ -46,7 +53,9 @@ export default function RegisterForm() {
 
 
     return(
-        <form onSubmit={handleRegister}>
+        <form
+        onSubmit={handleRegister}
+        >
           <div className="space-y-6">
             <InputField
             label="Email"
@@ -72,9 +81,14 @@ export default function RegisterForm() {
             type="password"
             placeholder="Confirm password"
             onChange={(e) => setConfirmPassword(e.target.value)}/>
-            <CheckBoxField id="remember-me" name="remember-me">
+            <CheckboxField
+            id="remember-me"
+          name="remember-me"
+          checked={acceptedTerms}
+          onChange={(e) => setAcceptedTerms(e.target.checked)}
+            >
               <TermsAndConditions />
-            </CheckBoxField>
+            </CheckboxField>
           </div>
 
           {error && <p className="text-red-500 text-sm mt-2">{error}</p>}

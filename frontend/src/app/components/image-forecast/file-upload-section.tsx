@@ -258,7 +258,7 @@ export default function FileUploadSection({
             <p className="text-gray-500 mb-4">Drag and drop or click to select a file</p>
             <Button
               onClick={() => fileInputRef.current?.click()}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               Select file
             </Button>

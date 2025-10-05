@@ -17,6 +17,10 @@ from .views import (BiGRUForecastView,
                     SARIMAModelStatusView,
                     CacheManagementView,
                     InvailidateCacheView,
+                    StockNewsStatusView,
+                    StockNewsView,
+                    StockMarketInfoView,
+                    StockMarketInfoStatusView
 )
 app_name='forecast'
 
@@ -45,6 +49,13 @@ urlpatterns = [
 
     path('cnn/status/<str:task_id>/', CNNModelStatusView.as_view(), name='cnn-forecast-status'),
     path('cnn/', CNNModelView.as_view(), name='cnn-forecast'),
+
+    path('news/status/<str:task_id>/', StockNewsStatusView.as_view(), name='stock-news-status-view'),
+    path('news/<str:ticker>/', StockNewsView.as_view(), name='stock-news'),
+
+    path('market/status/<str:task_id>/', StockMarketInfoStatusView.as_view(), name='stock-news-status-view'),
+    path('market/<str:ticker>/', StockMarketInfoView.as_view(), name='stock-news'),
+
 
     path('cache/manage/', CacheManagementView.as_view(), name='cache-manage'),
     path('cache/invalidate/', InvailidateCacheView.as_view(), name='cache-invalidate'),

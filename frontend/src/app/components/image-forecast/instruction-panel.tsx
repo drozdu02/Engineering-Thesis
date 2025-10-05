@@ -57,7 +57,7 @@ function InstructionItem({ instruction, stepNumber }: InstructionItemProps) {
       className="bg-gray-50/70 rounded-lg p-4 border border-gray-200"
     >
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-6 h-6 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
+        <div className="w-6 h-6 bg-blue-700 rounded-full flex items-center justify-center flex-shrink-0">
           <span className="text-white text-xs font-bold">{stepNumber}</span>
         </div>
         <h3 className="text-gray-800 font-semibold">{instruction.title}</h3>
@@ -75,7 +75,7 @@ export default function InstructionsPanel() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-gray-800 flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-gradient-to-r bg-blue-600 rounded-lg flex items-center justify-center">
               <BookOpen className="w-4 h-4 text-white" />
             </div>
             Instruction

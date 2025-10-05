@@ -1,4 +1,5 @@
 'use client';
+
 import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,15 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, LineChart, Sidebar } from "lucide-react";
+import { Search, LineChart, Loader2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, AlertCircle } from "lucide-react";
 import api from "@/app/api/lib/api";
 import IndicatorSelector from "./indicator-selector";
-import { IndicatorDataPoint, StockData } from "./indicator-selector";
 import StockMetrics from "./stock-metrics";
-import StockChart from "./stock-chart";
-import { StockPriceDataPoint } from "./stock-chart";
+import StockChart, { StockPriceDataPoint } from "./stock-chart";
+import { StockData, IndicatorDataPoint, MarketStatusData } from "@/app/api/lib/types";
+
 type IndicatorId = string;
 
 export default function MainContentAnalytics() {
@@ -24,8 +24,8 @@ export default function MainContentAnalytics() {
   const [timeframe, setTimeframe] = useState("1M");
   const [stockData, setStockData] = useState<StockData | null>(null);
   const [priceData, setPriceData] = useState<StockPriceDataPoint[]>([]);
-  const [indicatorData, setIndicatorData] = useState<Record<IndicatorId, IndicatorDataPoint[]>>({} as Record<IndicatorId, IndicatorDataPoint[]>);
-  const [loading, setLoading] = useState<Record<IndicatorId, boolean>>({} as Record<IndicatorId, boolean>);
+  const [indicatorData, setIndicatorData] = useState<Record<IndicatorId, IndicatorDataPoint[]>>({});
+  const [loading, setLoading] = useState<Record<IndicatorId, boolean>>({});
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,12 +33,12 @@ export default function MainContentAnalytics() {
   }, []);
 
   if (!mounted) {
-      return (
-        <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-        </div>
-      );
-    }
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+      </div>
+    );
+  }
 
   const timeframes = [
     { value: "1D", label: "1 Day" },
@@ -47,29 +47,37 @@ export default function MainContentAnalytics() {
     { value: "3M", label: "3 Months" },
     { value: "6M", label: "6 Months" },
     { value: "1Y", label: "1 Year" }
-  ];
+  ]; // to do
+
+  const pollTaskStatus = async (url: string, maxRetries = 10, interval = 1000) => {
+    for (let i = 0; i < maxRetries; i++) {
+      const res = await api.get(url);
+      if (res.data.status === "SUCCESS" || res.data.status === "FAILURE") {
+        return res.data;
+      }
+      await new Promise(r => setTimeout(r, interval));
+    }
+    throw new Error("Timeout waiting for task to complete");
+  };
 
   const fetchStockPrices = async (ticker: string) => {
     try {
+      setError(null);
+
       const postRes = await api.post(`/api/forecast/indicators/data/${ticker}/`);
       const task_id = postRes.data.task_id;
       if (!task_id) throw new Error("No task id returned from POST");
 
-      await new Promise(r => setTimeout(r, 1000));
+      const statusData = await pollTaskStatus(`/api/forecast/indicators/status/${task_id}/`);
 
-      const getRes = await api.get(`/api/forecast/indicators/status/${task_id}/`);
-      const status = getRes.data.status;
-
-      if (status === "SUCCESS") {
-        const result: StockPriceDataPoint[] = getRes.data.result.map((d: any) => ({
+      if (statusData.status === "SUCCESS" && Array.isArray(statusData.result)) {
+        const result: StockPriceDataPoint[] = statusData.result.map((d: any) => ({
           date: d.date,
-          close: d.price,
+          close: Number(d.price),
         }));
         setPriceData(result);
-      } else if (status === "FAILURE") {
-        setError("Failed to fetch stock prices");
       } else {
-        setError(`Task not ready: ${status}`);
+        throw new Error(statusData.error || "Failed to fetch stock prices");
       }
     } catch (err: any) {
       setError(`Error fetching stock prices: ${err.message}`);
@@ -81,81 +89,92 @@ export default function MainContentAnalytics() {
       setLoading(prev => ({ ...prev, [indicator]: true }));
       setError(null);
 
-      const postRes = await api.post(`/api/forecast/indicators/${ticker}/${indicator}/`);
-      const taskId = postRes.data.task_id;
+      const [postResIndicator, postResMarket] = await Promise.all([
+        api.post(`/api/forecast/indicators/${ticker}/${indicator}/`),
+        api.post(`/api/forecast/market/${ticker}/`),
+      ]);
 
-      if (!taskId) throw new Error("No task_id returned from POST");
+      const taskId = postResIndicator.data.task_id;
+      const taskIdMarket = postResMarket.data.task_id;
+      if (!taskId) throw new Error("No task_id returned for indicator");
 
-      await new Promise(r => setTimeout(r, 1000));
-      const getRes = await api.get(`/api/forecast/indicators/status/${taskId}/`);
-      const status = getRes.data.status;
+      const [indicatorStatus, marketStatus] = await Promise.all([
+        pollTaskStatus(`/api/forecast/indicators/status/${taskId}/`),
+        pollTaskStatus(`/api/forecast/market/status/${taskIdMarket}/`),
+      ]);
 
-      if (status === "SUCCESS") {
-        const result: IndicatorDataPoint[] = getRes.data.result;
+      if (indicatorStatus.status === "SUCCESS" && Array.isArray(indicatorStatus.result)) {
+        const result: IndicatorDataPoint[] = indicatorStatus.result.map((d: any) => ({
+          date: d.date,
+          price: Number(d.price),
+        }));
         setIndicatorData(prev => ({ ...prev, [indicator]: result }));
-      } else if (status === "FAILURE") {
-        setError(`${indicator} calculation failed: ${getRes.data.error || "Unknown error"}`);
       } else {
-        setError(`${indicator} status not ready: ${status}`);
+        throw new Error(`${indicator} calculation failed`);
+      }
+
+      if (marketStatus.status === "SUCCESS" && Array.isArray(marketStatus.result)) {
+        const m = marketStatus.result[0];
+        if (m) {
+          setStockData(prev => ({
+            symbol: ticker,
+            company_name: prev?.company_name || `${ticker} Corporation`,
+            current_price: Number(m["Last Price"]) || 0,
+            price_change_percent: Number(m["Price Change Percent"]) || 0,
+            market_cap: m["Market Cap"] ? m["Market Cap"].toString() : "N/A",
+            volume: Number(m["Last Volume"]) || 0,
+          }));
+        }
       }
     } catch (err: any) {
-      setError(`Failed to fetch ${indicator}: ${err.response?.data ? JSON.stringify(err.response.data) : err.message}`);
+      setError(`Failed to fetch ${indicator}: ${err.message}`);
     } finally {
       setLoading(prev => ({ ...prev, [indicator]: false }));
     }
   };
 
   const handleIndicatorToggle = (indicator: IndicatorId) => {
-    setSelectedIndicators(prev => {
-      const newSelection = prev.includes(indicator)
+    setSelectedIndicators(prev =>
+      prev.includes(indicator)
         ? prev.filter(i => i !== indicator)
-        : [...prev, indicator];
-
-      if (!prev.includes(indicator) && stockSymbol) {
-        fetchIndicator(stockSymbol.toUpperCase(), indicator);
-      }
-
-      return newSelection;
-    });
+        : [...prev, indicator]
+    );
   };
 
-const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
+  const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     if (!stockSymbol.trim()) return;
 
     setIndicatorData({});
     setLoading({});
     setError(null);
+    setPriceData([]);
 
     setStockData({
       symbol: stockSymbol.toUpperCase(),
       company_name: `${stockSymbol.toUpperCase()} Corporation`,
-      current_price: 185.25,
-      price_change: 2.34,
-      price_change_percent: 1.28,
-      market_cap: "$2.89T",
-      volume: 48523000,
+      current_price: 0,
+      price_change_percent: 0,
+      market_cap: "N/A",
+      volume: 0,
     });
 
     fetchStockPrices(stockSymbol.toUpperCase());
-
     selectedIndicators.forEach(indicator => fetchIndicator(stockSymbol.toUpperCase(), indicator));
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 lg:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="text-left mb-6">
-          <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r text-black bg-clip-text  mb-3">
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">
             Stock Technical Indicators
           </h1>
-          <p className="text-lg text-slate-600 max-w-2xl">
+          <p className="text-slate-600">
             Analyze stocks with professional technical indicators powered by real-time data
           </p>
         </div>
 
-        {/* Error Alert */}
         {error && (
           <Alert className="border-red-200 bg-red-50">
             <AlertCircle className="h-4 w-4 text-red-500" />
@@ -163,12 +182,11 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
           </Alert>
         )}
 
-        {/* Controls */}
         <Card className="border-0 shadow-xl bg-white/70 backdrop-blur-sm">
           <CardContent className="pt-6">
             <div className="grid lg:grid-cols-4 gap-4">
               <div className="lg:col-span-1 flex gap-2">
-                <div className="flex-1">
+                <div className="flex-1 space-y-2">
                   <Label htmlFor="stock">Stock Symbol</Label>
                   <Input
                     id="stock"
@@ -180,7 +198,11 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
                   />
                 </div>
                 <div className="pt-6">
-                  <Button onClick={handleStockSubmit} disabled={Object.values(loading).some(Boolean)}>
+                  <Button
+                    onClick={handleStockSubmit}
+                    disabled={Object.values(loading).some(Boolean)}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
                     {Object.values(loading).some(Boolean)
                       ? <Loader2 className="w-4 h-4 animate-spin" />
                       : <Search className="w-4 h-4" />}
@@ -188,7 +210,7 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
                 </div>
               </div>
 
-              <div>
+              <div className="space-y-2">
                 <Label htmlFor="timeframe">Timeframe</Label>
                 <Select value={timeframe} onValueChange={setTimeframe}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
@@ -209,9 +231,14 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
           </CardContent>
         </Card>
 
-        <StockMetrics stockData={stockData} />
+        {stockData ? <StockMetrics stockData={stockData} /> : (
+          <Card className="border-0 shadow-lg animate-pulse">
+            <CardContent className="p-6">
+              <div className="h-24 bg-slate-200 rounded"></div>
+            </CardContent>
+          </Card>
+        )}
 
-        {/* Loading */}
         {Object.values(loading).some(Boolean) && (
           <Card className="border-0 shadow-lg bg-blue-50">
             <CardContent className="p-6 flex items-center gap-3">
@@ -226,9 +253,8 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
           </Card>
         )}
 
-        {/* Charts */}
         {selectedIndicators.length > 0 && priceData.length > 0 && Object.keys(indicatorData).length > 0 && (
-          <Tabs defaultValue={selectedIndicators[0]} className="space-y-4">
+          <Tabs value={selectedIndicators[0]} className="space-y-4">
             <TabsList className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {selectedIndicators.map(indicator => (
                 <TabsTrigger key={indicator} value={indicator} className="flex items-center gap-2">
@@ -239,12 +265,16 @@ const handleStockSubmit = (e: React.MouseEvent | React.KeyboardEvent) => {
 
             {selectedIndicators.map(indicator => (
               <TabsContent key={indicator} value={indicator}>
-                <StockChart
-                  indicatorData={indicatorData[indicator] || []}
-                  priceData={priceData}
-                  indicatorName={indicator}
-                  symbol={stockData?.symbol || stockSymbol}
-                />
+                {indicatorData[indicator] ? (
+                  <StockChart
+                    indicatorData={indicatorData[indicator]}
+                    priceData={priceData}
+                    indicatorName={indicator}
+                    symbol={stockData?.symbol || stockSymbol}
+                  />
+                ) : (
+                  <div className="h-80 animate-pulse bg-slate-200 rounded"></div>
+                )}
               </TabsContent>
             ))}
           </Tabs>

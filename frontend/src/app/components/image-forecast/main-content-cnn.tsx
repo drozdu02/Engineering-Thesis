@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import FileUploadSection from "./file-upload-section";
 import InstructionsPanel from "./instruction-panel";
 import AnalysisResults from "./analysis-result";
+import ImageAnalysisHeader from "./image-analysis-header";
 
 import { UploadedImage, AnalysisResult } from "@/app/api/lib/types";
 
@@ -24,46 +25,43 @@ export default function MainContentCNN() {
     setAnalysisResults(analysisData);
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="border-b border-gray-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">CNN Financial Predictor</h1>
-            <p className="text-gray-500">Predictive analytics using advanced CNN model</p>
-          </div>
+return (
+    <div className="p-4 md:p-8 min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
+          <ImageAnalysisHeader />
           <Button
             variant="outline"
             onClick={() => setShowInstructions(!showInstructions)}
-            className="border-gray-300 text-gray-700 hover:bg-gray-100"
+            className=" bg-blue-600 hover:bg-blue-700 text-white self-start md:self-auto"
           >
             {showInstructions ? 'Hide instruction' : 'Show instruction'}
           </Button>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
-        {showInstructions && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-            <InstructionsPanel />
-          </motion.div>
-        )}
+        <div className="space-y-8">
+          {showInstructions && (
+            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+              <InstructionsPanel />
+            </motion.div>
+          )}
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <FileUploadSection
-            onImageUpload={handleImageUpload}
-            onAnalyze={handleAnalyze}
-            uploadedImage={uploadedImage}
-            isAnalyzing={isAnalyzing}
-            setIsAnalyzing={setIsAnalyzing}
-          />
-        </motion.div>
-
-        {analysisResults && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <AnalysisResults results={analysisResults} />
+            <FileUploadSection
+              onImageUpload={handleImageUpload}
+              onAnalyze={handleAnalyze}
+              uploadedImage={uploadedImage}
+              isAnalyzing={isAnalyzing}
+              setIsAnalyzing={setIsAnalyzing}
+            />
           </motion.div>
-        )}
+
+          {analysisResults && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+              <AnalysisResults results={analysisResults} />
+            </motion.div>
+          )}
+        </div>
       </div>
     </div>
   );

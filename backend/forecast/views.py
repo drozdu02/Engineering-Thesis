@@ -7,7 +7,17 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from concurrent.futures import ThreadPoolExecutor
-from .tasks import predict_bigru, predict_linear_regression, predict_bilstm, predict_arima, indicator_data, ticker_data, predict_image, predict_sarima
+from .tasks import (predict_bigru,
+                    predict_linear_regression,
+                    predict_bilstm,
+                    predict_arima,
+                    indicator_data,
+                    ticker_data,
+                    predict_image,
+                    predict_sarima,
+                    stock_news,
+                    market_status,
+                    )
 import logging
 import tempfile
 import json
@@ -385,7 +395,7 @@ class IndicatorStatusView(APIView):
 class TickerDataForIndicatorsView(APIView):
     permission_classes = [IsAuthenticated]
     def post(self, request, ticker : str):
-        cache_key = generate_cache_key('ticker_data', ticker=ticker)
+        cache_key = generate_cache_key('ticker', ticker=ticker)
         cached_result = cache.get(cache_key)
         if cached_result:
             logger.info(f"Returnig cached result for ticker data : {ticker} " )
@@ -436,6 +446,97 @@ class TickerDataForIndicatorsStatusView(APIView):
                 "status": task_result.state,
                 "result": None
             })
+
+
+class StockNewsView(APIView):
+    permission_classes = [IsAuthenticated]
+    def post(self, request, ticker : str):
+        cache_key = generate_cache_key('news', ticker=ticker)
+        cached_result = cache.get(cache_key)
+        if cached_result:
+            logger.info(f"Returnig cached result for stock news : {ticker}" )
+            return JsonResponse({
+                "message": "Returning cached result",
+                "task_id" : cached_result['task_id'],
+                "cached" : True,
+            }, status=status.HTTP_200_OK)
+        task = stock_news.delay(ticker=ticker)
+
+        if task is not None:
+            cache.set(cache_key, {'task_id': task.id}, timeout=CACHE_TIMEOUT)
+            logger.info(f"Task {task.id} submitted for stock news : {ticker}")
+            return JsonResponse({
+                "message": "Task submitted successfully",
+                "task_id": task.id,
+                "cached" : False,
+            }, status=status.HTTP_202_ACCEPTED)
+        return JsonResponse({"message": "Something went wrong. Please try again."}, status=status.HTTP_400_BAD_REQUEST)
+
+class StockNewsStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'options']
+
+    def get(self, request, task_id : str):
+        result_cache_key = f"result:news:{task_id}"
+        cached_result = cache.get(result_cache_key)
+        if cached_result:
+            logger.info(f"Returning cached result for task : {task_id}")
+            return JsonResponse(cached_result)
+
+        task_result = AsyncResult(task_id)
+        response_data = {
+            'status': task_result.state
+        }
+        if task_result.state == 'SUCCESS':
+            response_data['result'] = task_result.result
+            cache.set(result_cache_key, response_data, timeout=CACHE_TIMEOUT)
+        return JsonResponse(response_data)
+
+
+class StockMarketInfoView(APIView):
+    permission_classes = [IsAuthenticated]
+    def post(self, request, ticker : str):
+        cache_key = generate_cache_key('market', ticker=ticker)
+        cached_result = cache.get(cache_key)
+        if cached_result:
+            logger.info(f"Returnig cached result for market status : {ticker}" )
+            return JsonResponse({
+                "message": "Returning cached result",
+                "task_id" : cached_result['task_id'],
+                "cached" : True,
+            }, status=status.HTTP_200_OK)
+        task = market_status.delay(ticker=ticker)
+
+        if task is not None:
+            cache.set(cache_key, {'task_id': task.id}, timeout=CACHE_TIMEOUT)
+            logger.info(f"Task {task.id} submitted for market status : {ticker}")
+            return JsonResponse({
+                "message": "Task submitted successfully",
+                "task_id": task.id,
+                "cached" : False,
+            }, status=status.HTTP_202_ACCEPTED)
+        return JsonResponse({"message": "Something went wrong. Please try again."}, status=status.HTTP_400_BAD_REQUEST)
+
+class StockMarketInfoStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'options']
+
+    def get(self, request, task_id : str):
+        result_cache_key = f"result:market:{task_id}"
+        cached_result = cache.get(result_cache_key)
+        if cached_result:
+            logger.info(f"Returning cached result for task : {task_id}")
+            return JsonResponse(cached_result)
+
+        task_result = AsyncResult(task_id)
+        response_data = {
+            'status': task_result.state
+        }
+        if task_result.state == 'SUCCESS':
+            response_data['result'] = task_result.result
+            cache.set(result_cache_key, response_data, timeout=CACHE_TIMEOUT)
+        return JsonResponse(response_data)
+
 
 
 class CacheManagementView(APIView):

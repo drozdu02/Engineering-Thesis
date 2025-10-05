@@ -4,7 +4,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
-export default function Button({ children, ...props }: ButtonProps) {
+export default function SecurityButton({ children, ...props }: ButtonProps) {
     return (
       <button
         {...props}

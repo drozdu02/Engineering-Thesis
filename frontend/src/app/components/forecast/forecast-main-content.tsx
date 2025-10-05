@@ -171,7 +171,7 @@ export default function MainContent() {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 {Icon && <Icon className="w-5 h-5" />}
-                                Forecast for {stockSymbol || "[skrot spolki]"} - {ModelName}
+                                Forecast for {stockSymbol || "[stock ticker]"} - {ModelName}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>

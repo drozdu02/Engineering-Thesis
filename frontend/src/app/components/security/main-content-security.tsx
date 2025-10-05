@@ -1,3 +1,4 @@
+//
 'use client';
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { toast } from "sonner";
 import { User, Settings, Shield, Mail, Eye, EyeOff, KeyRound } from "lucide-react";
 import api from "@/app/api/lib/api";
 import SecurityPage from "@/app/security/page";
+import AccountSettingsHeader from "./account-settings-header";
 
 interface ChangePassword {
   old_password: string;
@@ -41,21 +43,7 @@ export default function MainContentSecurity() {
     confirmPassword: "",
   });
 
-  useEffect(() => {
-    async function fetchUser() {
-      try {
-        const res = await api.get("/api/user/update/");
-        setProfileData(prev => ({
-          ...prev,
-          username: res.data.username,
-          email: res.data.email,
-        }));
-      } catch (err) {
-        toast.error("Could not fetch user data.");
-      }
-    }
-    fetchUser();
-  }, []);
+
 
   const handleUsernameUpdate = async () => {
     if (!profileData.username || !profileData.newUsername) {
@@ -125,24 +113,14 @@ export default function MainContentSecurity() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="p-4 md:p-8 min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
-      <header className="border-b bg-card shadow-soft">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center space-x-3">
-            <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <User className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">Account Settings</h1>
-              <p className="text-sm text-muted-foreground">Manage your account preferences and security</p>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="max-w-7xl mx-auto">
+        <AccountSettingsHeader/>
+      </div>
 
-      <div className="container mx-auto px-6 py-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="container mx-auto px-6 py-8 max-w-6xl lg:max-w-full lg:ml-0 lg:mr-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:justify-start">
           {/* Sidebar */}
           <div className="lg:col-span-1">
             <Card className="shadow-soft">
@@ -171,7 +149,7 @@ export default function MainContentSecurity() {
             </Card>
           </div>
 
-          <div className={`lg:col-span-2 ${activeTab === "security" ? "lg:max-w-full" : ""}`}>
+          <div className={`lg:col-span-2 lg:pr-8 ${activeTab === "security" ? "lg:max-w-full" : ""}`}>
             {activeTab === "profile" && (
               <>
                 <Card className="shadow-soft">
@@ -196,6 +174,7 @@ export default function MainContentSecurity() {
                     <Button onClick={handleUsernameUpdate} className="bg-blue-600 hover:bg-blue-700">Update Username</Button>
                   </CardContent>
                 </Card>
+                <br></br>
 
                 <Card className="shadow-soft">
                   <CardHeader>
@@ -221,6 +200,7 @@ export default function MainContentSecurity() {
                     <Button onClick={handleEmailUpdate} className="bg-blue-600 hover:bg-blue-700">Update Email</Button>
                   </CardContent>
                 </Card>
+                <br></br>
 
                 <Card className="shadow-soft">
                   <CardHeader>

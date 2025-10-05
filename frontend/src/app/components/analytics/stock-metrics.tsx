@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, DollarSign, BarChart3 } from "lucide-react";
-import { StockData } from "./indicator-selector";
+import { StockData } from "@/app/api/lib/types";
 const StockMetrics = ({ stockData }: { stockData: StockData | null }) => {
   if (!stockData) {
     return (
@@ -13,7 +13,7 @@ const StockMetrics = ({ stockData }: { stockData: StockData | null }) => {
     );
   }
 
-  const isPositive = stockData.price_change >= 0;
+  const isPositive = stockData.price_change_percent >= 0;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -30,7 +30,6 @@ const StockMetrics = ({ stockData }: { stockData: StockData | null }) => {
                 : "bg-red-100 text-red-800"
             }`}>
               {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {isPositive ? "+" : ""}{stockData.price_change_percent.toFixed(2)}%
             </div>
           </CardTitle>
         </CardHeader>
@@ -38,7 +37,7 @@ const StockMetrics = ({ stockData }: { stockData: StockData | null }) => {
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold">${stockData.current_price.toFixed(2)}</span>
             <span className={`text-lg font-medium ${isPositive ? "text-green-600" : "text-red-600"}`}>
-              {isPositive ? "+" : ""}{stockData.price_change.toFixed(2)}
+              {isPositive ? "+" : ""}{stockData.price_change_percent.toFixed(2)}
             </span>
           </div>
         </CardContent>

@@ -13,28 +13,16 @@ import {
   SidebarHeader,
   SidebarTrigger
 } from "@/components/ui/sidebar";
-import { BarChart3, Bell, Calculator, LucideIcon, User, BarChart2 } from "lucide-react";
+import { BarChart3} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import NavigationBarOptions from "../forecast/navbar-options";
 import MarketStatus from "../forecast/market-status";
 import MainContentSecurity from "./main-content-security";
-interface NavigationItem {
-  title: string;
-  icon: LucideIcon;
-  url: string;
-}
+import { navigationItems } from "@/app/api/lib/types";
+
 
 export default function SidebarComponentSecurity() {
   const pathname = usePathname();
-
-  const navigationItems: NavigationItem[] = [
-    { title: 'Forecast', icon: BarChart3, url: '/forecast' },
-    {title : 'Image Analysis', icon : BarChart2, url: '/image-forecast'},
-    { title: 'Analytics', icon: Calculator, url: '/analytics' },
-    {title : 'Manage your account', icon : User, url: '/manage-account'},
-  ];
-
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-blue-50">
@@ -85,18 +73,6 @@ export default function SidebarComponentSecurity() {
 
             <MarketStatus/>
           </SidebarContent>
-
-          <SidebarFooter className="border-t border-slate-200 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center">
-                  <span className="text-white font-medium text-sm">U</span>
-                </div>
-                <NavigationBarOptions/>
-              </div>
-              <Bell className="w-4 h-4 text-slate-400" />
-            </div>
-          </SidebarFooter>
         </Sidebar>
 
         <main className="flex-1 flex flex-col overflow-hidden">

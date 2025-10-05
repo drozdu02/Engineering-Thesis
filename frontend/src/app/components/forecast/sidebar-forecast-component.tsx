@@ -16,26 +16,16 @@ import {
 import { BarChart3, Bell, Calculator, LucideIcon, User, BarChart2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import NavigationBarOptions from "./navbar-options";
 import MarketStatus from "./market-status";
 import MainContent from "./forecast-main-content";
+import { navigationItems } from "@/app/api/lib/types";
 
-interface NavigationItem {
-  title: string;
-  icon: LucideIcon;
-  url: string;
-}
+
 
 export default function SidebarComponent() {
   const pathname = usePathname();
 
-  const navigationItems: NavigationItem[] = [
-    { title: 'Forecast', icon: BarChart3, url: '/forecast' },
-    {title : 'Image Analysis', icon : BarChart2, url: '/image-forecast'},
-    { title: 'Analytics', icon: Calculator, url: '/analytics' },
-    {title : 'Manage your account', icon : User, url: '/manage-account'},
 
-  ];
 
   return (
     <SidebarProvider>
@@ -88,17 +78,7 @@ export default function SidebarComponent() {
             <MarketStatus/>
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-slate-200 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center">
-                  <span className="text-white font-medium text-sm">U</span>
-                </div>
-                <NavigationBarOptions/>
-              </div>
-              <Bell className="w-4 h-4 text-slate-400" />
-            </div>
-          </SidebarFooter>
+
         </Sidebar>
 
         <main className="flex-1 flex flex-col overflow-hidden">

@@ -1,7 +1,7 @@
 import { SecurityHeader } from "../components/security/security-header"
 import { PasswordSecurity } from "../components/security/password-security"
 import { TwoFactorAuth } from "../components/security/two-factor-auth"
-import { RecentActivity } from "../components/security/recent-activity"
+import RecentActivity from "../components/security/recent-activity"
 import { PrivacySettings } from "../components/security/privacy-settings"
 export default function SecurityPage() {
   return (

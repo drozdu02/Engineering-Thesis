@@ -13,7 +13,7 @@ export default function StockChart({ stockSymbol, Icon } : ForecastSummaryProps)
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     {Icon && <Icon className="w-5 h-5" />}
-                    Chart for {stockSymbol || "(company abbreviation)"}
+                    Chart for {stockSymbol || "[stock ticker]"}
                 </CardTitle>
             </CardHeader>
             <CardContent>

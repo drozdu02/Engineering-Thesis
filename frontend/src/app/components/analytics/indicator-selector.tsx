@@ -3,35 +3,10 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
-export type IndicatorId = string;
+import { IndicatorId} from "@/app/api/lib/types";
 
-export interface IndicatorDataPoint {
-  date: string;
-  price: number;
-}
 
-export interface ProcessedDataPoint {
-  date: string;
-  price: number;
-  formattedDate: string;
-}
 
-export interface StockData {
-  symbol: string;
-  company_name: string;
-  current_price: number;
-  price_change: number;
-  price_change_percent: number;
-  market_cap: string;
-  volume: number;
-}
-
-export interface TaskStatus {
-  task_id: string;
-  status: "PENDING" | "SUCCESS" | "FAILURE";
-  result?: IndicatorDataPoint[];
-  error?: string;
-}
 
 interface IndicatorSelectorProps {
   selectedIndicators: IndicatorId[];
@@ -85,9 +60,7 @@ const IndicatorSelector: React.FC<IndicatorSelectorProps> = ({ selectedIndicator
               size="sm"
               onClick={() => onIndicatorToggle(indicator.id)}
               disabled={isLoading}
-              className={`flex items-center gap-2 transition-all duration-200 ${
-                isSelected ? "bg-blue-600 hover:bg-blue-700" : "hover:bg-gray-50"
-              }`}
+              className={"text-white flex items-center bg-blue-600 hover:bg-blue-700 gap-2 transition-all duration-200"}
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="font-medium">{indicator.name}</span>}
               {isSelected && !isLoading && <span className="text-xs">✓</span>}

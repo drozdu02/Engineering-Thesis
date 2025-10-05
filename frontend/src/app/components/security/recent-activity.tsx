@@ -1,48 +1,22 @@
-import { Activity, MapPin, Monitor, Smartphone } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+'use client'
 
-interface ActivityItem {
-  id: string;
-  action: string;
-  device: string;
-  location: string;
-  time: string;
-  status: "success" | "warning" | "info";
-  icon: "desktop" | "mobile";
-}
+import { Monitor, Smartphone, MapPin, Activity } from "lucide-react"
+import { Card } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import useActivityLog from "./activity-item"
+import { useState } from "react"
 
-const activities: ActivityItem[] = [
-  {
-    id: "1",
-    action: "Signed in",
-    device: "Chrome on Windows",
-    location: "New York, NY",
-    time: "2 hours ago",
-    status: "success",
-    icon: "desktop"
-  },
-  {
-    id: "2",
-    action: "Password changed",
-    device: "iPhone Safari",
-    location: "New York, NY",
-    time: "2 days ago",
-    status: "info",
-    icon: "mobile"
-  },
-  {
-    id: "3",
-    action: "Failed login attempt",
-    device: "Unknown device",
-    location: "Unknown location",
-    time: "1 week ago",
-    status: "warning",
-    icon: "desktop"
+export default function RecentActivity() {
+  const { activities, addActivity } = useActivityLog()
+  const [hasLoggedActivity, setHasLoggedActivity] = useState(false);
+  const handleAddActivity = () => {
+    if (hasLoggedActivity) return;
+    addActivity("Signed in", "success")
+    setHasLoggedActivity(true);
   }
-];
 
-export const RecentActivity = () => {
+
+
   return (
     <Card className="p-6">
       <div className="flex items-center gap-3 mb-4">
@@ -52,7 +26,10 @@ export const RecentActivity = () => {
 
       <div className="space-y-3">
         {activities.map((activity) => (
-          <div key={activity.id} className="flex items-center justify-between p-3 bg-accent/30 rounded-lg">
+          <div
+            key={activity.id}
+            className="flex items-center justify-between p-3 bg-accent/30 rounded-lg"
+          >
             <div className="flex items-center gap-3">
               {activity.icon === "desktop" ? (
                 <Monitor className="h-4 w-4 text-muted-foreground" />
@@ -63,28 +40,41 @@ export const RecentActivity = () => {
                 <div className="font-medium text-sm">{activity.action}</div>
                 <div className="text-xs text-muted-foreground flex items-center gap-2">
                   <span>{activity.device}</span>
-                  <MapPin className="h-3 w-3" />
-                  <span>{activity.location}</span>
+                  {activity.location && (
+                    <>
+                      <MapPin className="h-3 w-3" />
+                      <span>{activity.location}</span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
+
             <div className="text-right">
               <div className="text-xs text-muted-foreground">{activity.time}</div>
               <Badge
                 variant="secondary"
-                className={`text-xs ${
-                  activity.status === "success" ? "bg-security-safe text-security-safe-foreground" :
-                  activity.status === "warning" ? "bg-security-warning text-security-warning-foreground" :
-                  "bg-primary text-primary-foreground"
-                }`}
+                className="text-xs"
               >
-                {activity.status === "success" ? "Success" :
-                 activity.status === "warning" ? "Alert" : "Info"}
+                {activity.status === "success"
+                  ? "Success"
+                  : activity.status === "warning"
+                  ? "Alert"
+                  : "Info"}
               </Badge>
             </div>
           </div>
         ))}
       </div>
+
+      <button
+        onClick={handleAddActivity}
+        disabled={hasLoggedActivity}
+        className={`mt-4 px-4 py-2 rounded text-white ${
+          hasLoggedActivity ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
+        }`}      >
+        Download recent activity
+      </button>
     </Card>
-  );
-};
+  )
+}

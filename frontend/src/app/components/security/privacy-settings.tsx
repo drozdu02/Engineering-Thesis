@@ -11,7 +11,10 @@ export const PrivacySettings = () => {
   const router = useRouter();
   const handleDelete = async () => {
       try {
-        await api.post('/api/user/delete/');
+        const res = await api.delete('/api/user/delete/');
+        if (res.status === 204 || res.status === 200){
+          console.log("Account deleted successfuly.")
+        }
       } catch (error) {
         console.error('Delete error:', error);
       } finally {

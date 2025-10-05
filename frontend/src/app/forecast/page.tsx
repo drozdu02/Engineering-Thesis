@@ -4,11 +4,8 @@ import { ACCESS_TOKEN, REFRESH_TOKEN } from '../api/constants';
 import { useState, useEffect } from 'react';
 import api from '../api/lib/api';
 import SidebarComponent from '../components/forecast/sidebar-forecast-component';
-interface User {
-    email?: string;
-    username?: string;
-    [key: string]: any;
-  }
+import { User } from '../api/lib/types';
+
 export default function Forecast() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
