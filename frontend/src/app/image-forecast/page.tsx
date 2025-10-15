@@ -1,9 +1,10 @@
 'use client';
 
-import SidebarComponentCNN from "../components/image-forecast/sidebar-component-cnn";
 import { useState, useEffect } from "react";
 import api from "../api/lib/api";
 import { User } from "../api/lib/types";
+import ForestockSidebarComponent from "../components/forestock-sidebar-component";
+import MainContentCNN from "../components/image-forecast/main-content-cnn";
 
 
 
@@ -39,6 +40,8 @@ export default function ImageForecast() {
       );
     }
     return (
-        <SidebarComponentCNN />
+      <ForestockSidebarComponent>
+        <MainContentCNN/>
+      </ForestockSidebarComponent>
     )
 }

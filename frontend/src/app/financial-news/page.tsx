@@ -1,10 +1,10 @@
 'use client';
 
-import SidebarNewsComponent from "../components/financial-news/sidebar-news-component";
 import { useState, useEffect } from "react";
 import api from "../api/lib/api";
 import { User } from "../api/lib/types";
-
+import ForestockSidebarComponent from "../components/forestock-sidebar-component";
+import MainContentNews from "../components/financial-news/main-content-news";
 
 
 
@@ -39,6 +39,8 @@ export default function News() {
       );
     }
     return (
-        <SidebarNewsComponent />
+      <ForestockSidebarComponent>
+        <MainContentNews/>
+      </ForestockSidebarComponent>
     )
 }

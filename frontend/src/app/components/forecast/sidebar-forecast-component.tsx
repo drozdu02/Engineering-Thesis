@@ -3,7 +3,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarFooter,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
@@ -24,7 +23,6 @@ import { navigationItems } from "@/app/api/lib/types";
 
 export default function SidebarComponent() {
   const pathname = usePathname();
-
 
 
   return (

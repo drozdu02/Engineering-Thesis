@@ -1,6 +1,5 @@
 import tensorflow as tf
 import numpy as np
-from .process_data import ProcessData
 from tensorflow.keras.models import load_model
 from PIL import Image
 import os

@@ -80,7 +80,7 @@ export default function MainContentNews() {
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 mb-4">
             <div>
               <h1 className="text-3xl font-bold text-slate-900">Financial News</h1>
-              <p className="text-slate-600">Aktualne wiadomości z rynków finansowych</p>
+              <p className="text-slate-600">Latest news from the financial markets</p>
             </div>
           </motion.div>
         </div>
@@ -102,7 +102,7 @@ export default function MainContentNews() {
           {isLoading && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-12 h-12 text-[#0A2463] animate-spin mb-4" />
-              <p className="text-gray-600 text-lg">Pobieranie newsów...</p>
+              <p className="text-gray-600 text-lg">Downloading news...</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -111,7 +111,7 @@ export default function MainContentNews() {
         {!isLoading && news.length === 0 && ticker && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-20">
             <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg">Brak wyników dla wybranego tickera i kategorii</p>
+            <p className="text-gray-500 text-lg">No results for the selected ticker and category</p>
           </motion.div>
         )}
 
@@ -121,8 +121,8 @@ export default function MainContentNews() {
             <div className="w-20 h-20 bg-gradient-to-br from-[#0A2463] to-[#1e3a8a] rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl">
               <TrendingUp className="w-10 h-10 text-white" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Wprowadź ticker spółki</h2>
-            <p className="text-gray-500 text-lg">Wpisz symbol giełdowy i wybierz kategorię newsów</p>
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">Enter the company ticker</h2>
+            <p className="text-gray-500 text-lg">Enter the stock symbol and select the news category</p>
           </motion.div>
         )}
 

@@ -1,24 +1,34 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
+import yfinance as yf
+
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import r2_score
 from datetime import datetime
-import yfinance as yf
 from pandas.tseries.offsets import BDay
+from typing import Dict
+
 from .IndicatorsService import IndicatorsService
+
+
 
 class LinearRegressionModelService:
     def __init__(self, ticker: str, data_feature : str = "close"):
         self.ticker = ticker
         self.data_feature = self.__validate_feature(data_feature)
-        self.model = LinearRegression()
-        self.data = self.get_data_lr(ticker)
+        self.data = self.__get_data_lr(ticker=ticker)
         self.indicators_service = IndicatorsService(ticker=self.ticker)
         self.all_indicators_data = self.indicators_service.all_indicators()
 
-        self.create_features()
+        self.use_hiperparameter_tuning = False
+        self.model = None
+        self.scaler = StandardScaler()
+        self.best_params: Dict = None
+
+        self.__create_features()
 
         self.features = ['PrevClose', 'High-low', 'Open-close', 'Volume', 'MA10', 'MA50']
         self.features.extend([
@@ -29,7 +39,7 @@ class LinearRegressionModelService:
 
 
 
-    def get_data_lr(self, ticker: str):
+    def __get_data_lr(self, ticker: str):
         data = yf.download(
             tickers=ticker,
             start='2022-01-01',
@@ -38,7 +48,7 @@ class LinearRegressionModelService:
         data.columns = data.columns.get_level_values(0)
         return data.dropna()
 
-    def create_features(self):
+    def __create_features(self):
         target_column = self.data_feature
         self.data['PrevClose'] = self.data[target_column].shift(1)
         self.data['High-low'] = self.data['High'] - self.data['Low']
@@ -63,16 +73,55 @@ class LinearRegressionModelService:
         self.data['VStopLower'] = self.all_indicators_data['VStop_Lower']
         self.data.dropna(inplace=True)
 
-    def split_data(self):
+    def __split_data(self):
         X = self.data[self.features]
         y = self.data[self.data_feature]
         return train_test_split(X, y, test_size=0.2, random_state=123)
 
-    def train_model(self):
-        X_train, X_test, y_train, y_test = self.split_data()
-        self.model.fit(X_train, y_train)
-        self.X_test = X_test
-        self.y_test = y_test
+    def __train_model(self):
+        X_train, X_test, y_train, y_test = self.__split_data()
+
+        if self.use_hiperparameter_tuning:
+            if self.best_params is None:
+                self.hyperparameter_tuning()
+
+            X_train_scaled = self.scaler.fit_transform(X_train)
+            X_test_scaled = self.scaler.transform(X_test)
+
+            if self.best_params['model_type'] == 'Ridge':
+                self.model = Ridge(alpha=self.best_params['alpha'], random_state=42)
+            else:
+                self.model = Lasso(alpha=self.best_params['alpha'], random_state=42, max_iter=1000)
+
+            self.model.fit(X_train_scaled, y_train)
+            self.X_test = X_test_scaled
+            self.y_test = y_test
+            self.X_train_scaled = X_train_scaled
+        else:
+            self.model = LinearRegression()
+            self.model.fit(X_train, y_train)
+            self.X_test = X_test
+            self.y_test = y_test
+
+
+        y_pred = self.model.predict(self.X_test)
+        r2 = r2_score(self.y_test, y_pred)
+
+        # plt.figure(figsize=(8, 6))
+        # plt.scatter(self.y_test, y_pred, alpha=0.6, label='Dane testowe')
+        # plt.plot(
+        #     [min(self.y_test), max(self.y_test)],
+        #     [min(self.y_test), max(self.y_test)],
+        #     'r--',
+        #     label='Idealne dopasowanie'
+        # )
+        # plt.title(f'Wydajność modelu Regresji Liniowej')
+        # plt.xlabel('Rzeczywiste wartości')
+        # plt.ylabel('Przewidywane wartości')
+        # plt.legend()
+        # plt.grid(True, linestyle='--', alpha=0.6)
+        # plt.show()
+
         return self.model
 
     def __validate_feature(self, data_feature : str):
@@ -83,10 +132,62 @@ class LinearRegressionModelService:
         return feature_lower.capitalize()
 
 
-    def evaluate_model(self):
+    def hyperparameter_tuning(self, cv: int = 3, n_jobs: int = -1) -> Dict:
+        X_train, X_test, y_train, _ = self.__split_data()
+
+        X_train_scaled = self.scaler.fit_transform(X_train)
+        X_test_scaled = self.scaler.transform(X_test)
+
+        param_grid = {
+                'alpha' : np.logspace(-4, -4, 20),
+            }
+
+        best_score = -np.inf
+        best_model_type = None
+        best_alpha = None
+
+        ridge = Ridge(random_state=42)
+        ridge_search = GridSearchCV(
+            estimator=ridge,
+            param_grid=param_grid,
+            cv=cv,
+            verbose=1,
+            n_jobs=n_jobs
+        )
+        ridge_search.fit(X_train_scaled, y_train)
+
+        lasso = Lasso(random_state=42, max_iter=1000)
+        lasso_search = GridSearchCV(
+            estimator=lasso,
+            param_grid=param_grid,
+            cv=cv,
+            verbose=1,
+            n_jobs=n_jobs
+        )
+        lasso_search.fit(X_train_scaled, y_train)
+        if ridge_search.best_score_ > lasso_search.best_score_:
+            best_score = ridge_search.best_score_
+            best_model_type = 'Ridge'
+            best_alpha = ridge_search.best_params_['alpha']
+        else:
+            best_score = lasso_search.best_score_
+            best_model_type = 'Lasso'
+            best_alpha = lasso_search.best_params_['alpha']
+
+        self.best_params = {
+            "model_type": best_model_type,
+            "alpha": best_alpha,
+            "cv_score": best_score
+            }
+
+        return self.best_params
+
+
+    def __evaluate_model(self):
         y_pred = self.model.predict(self.X_test)
         return r2_score(self.y_test, y_pred) * 100
-    def create_future_data(self, days_ahead=1):
+
+    def __create_future_data(self, days_ahead=1):
         last_row = self.data.iloc[-1]
         last_date = self.data.index[-1]
         future_dates = pd.bdate_range(start=last_date + BDay(1), periods=days_ahead)
@@ -115,16 +216,21 @@ class LinearRegressionModelService:
             future_data.loc[date, 'VStopSAR'] = self.data['VStopSAR'].iloc[-1]
             future_data.loc[date, 'VStopIsStop'] = self.data['VStopIsStop'].iloc[-1]
             future_data.loc[date, 'VStopLower'] = self.data['VStopLower'].iloc[-1]
-        future_data = future_data.infer_objects(copy=False).fillna(0)
-        return future_data.fillna(0)
+        future_data = future_data.infer_objects(copy=False).ffill() # Bylo fillna(0)
 
-    def predict_future(self, days_ahead=1):
-        future_data = self.create_future_data(days_ahead)
+        if self.use_hiperparameter_tuning:
+            future_data_scaled = self.scaler.transform(future_data)
+            return future_data_scaled
+
+        return future_data
+
+    def __predict_future(self, days_ahead=1):
+        future_data = self.__create_future_data(days_ahead)
         predictions = self.model.predict(future_data)
         predictions = np.ravel(predictions)
         return predictions.tolist()
 
-    def analyze_signals(self):
+    def __analyze_signals(self):
         latest = self.data.iloc[-1]
         signals = {}
 
@@ -157,10 +263,10 @@ class LinearRegressionModelService:
         return signals
 
     def predict(self):
-        self.train_model()
-        accuracy = self.evaluate_model()
-        future_price = self.predict_future(days_ahead=1)
-        future_sygnals = self.analyze_signals()
+        self.__train_model()
+        accuracy = self.__evaluate_model()
+        future_price = self.__predict_future(days_ahead=1)
+        future_signals = self.__analyze_signals()
         dates = self.data.index.strftime("%Y-%m-%d").tolist()
         prices = self.data[self.data_feature].tolist()
         chart_data = {
@@ -171,7 +277,7 @@ class LinearRegressionModelService:
             {
                 "accuracy": {"R2" : accuracy},
                 "future_price": future_price,
-                "future_signals": future_sygnals,
+                "future_signals": future_signals,
                 "extra": None,
                 "chart_data": {
                     "prices": chart_data,
@@ -179,6 +285,13 @@ class LinearRegressionModelService:
                 }
             }
         ]
+
+if __name__ == "__main__":
+    service = LinearRegressionModelService(ticker="AAPL", data_feature="close")
+    service.use_hiperparameter_tuning = True
+    result = service.predict()
+    print(result)
+
 
 
 

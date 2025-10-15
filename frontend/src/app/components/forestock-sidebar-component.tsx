@@ -1,4 +1,5 @@
 'use client';
+
 import {
   Sidebar,
   SidebarContent,
@@ -12,15 +13,40 @@ import {
   SidebarHeader,
   SidebarTrigger
 } from "@/components/ui/sidebar";
-import { BarChart3, Calculator, User, BarChart2, Newspaper } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import MarketStatus from "../forecast/market-status";
-import MainContentNews from "./main-content-news";
+import MarketStatus from "./market-status";
 import { navigationItems } from "@/app/api/lib/types";
+import api from "../api/lib/api";
+import { ACCESS_TOKEN, REFRESH_TOKEN } from "../api/constants";
+import { useRouter } from 'next/navigation';
+import { Button } from "@/components/ui/button";
 
-export default function SidebarNewsComponent() {
+interface ForestockSidebarComponentProps{
+  children : React.ReactNode;
+}
+
+export default function ForestockSidebarComponent({ children } : ForestockSidebarComponentProps) {
   const pathname = usePathname();
+  const router = useRouter();
+
+    const handleLogout = async () => {
+      try {
+        await api.post('/api/user/logout/');
+      } catch (error) {
+        console.error('Logout error:', error);
+      } finally {
+        localStorage.removeItem(ACCESS_TOKEN);
+        localStorage.removeItem(REFRESH_TOKEN);
+
+        document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+
+        router.push('/login');
+      }
+    };
+
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-blue-50">
@@ -71,6 +97,9 @@ export default function SidebarNewsComponent() {
 
             <MarketStatus/>
           </SidebarContent>
+          <Button
+          onClick={handleLogout}
+          className="ml-2 mr-2 mb-2 bg-blue-600 hover:bg-blue-700">Log out</Button>
 
 
         </Sidebar>
@@ -83,7 +112,7 @@ export default function SidebarNewsComponent() {
             </div>
           </header>
           <div className="flex-1 overflow-auto bg-gradient-to-br from-slate-50 to-blue-50">
-            <MainContentNews/>
+            {children}
           </div>
         </main>
       </div>

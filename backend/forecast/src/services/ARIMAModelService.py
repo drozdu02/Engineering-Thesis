@@ -1,13 +1,14 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from datetime import timedelta
 import warnings
-warnings.filterwarnings("ignore")
+
 from statsmodels.tsa.arima.model import ARIMA
 from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolute_percentage_error
-from .process_data import ProcessData
 from pandas.tseries.offsets import BDay
+
+from .process_data import ProcessData
+warnings.filterwarnings("ignore")
 
 class ARIMAModelService:
     def __init__(self, ticker, data_feature : str = 'close', period="2y"):
@@ -28,7 +29,7 @@ class ARIMAModelService:
         self.prices.index = pd.to_datetime(self.prices.index)
 
         self.prices = self.prices.asfreq('B')
-        self.prices = self.prices.fillna(method='ffill')
+        self.prices = self.prices.ffill()
         return self.prices
 
     def __validate_feature(self, data_feature : str):
@@ -94,6 +95,29 @@ class ARIMAModelService:
         rmse = np.sqrt(mse)
         mape = mean_absolute_percentage_error(test, forecast_result)
 
+
+        # y_true = np.array(test).flatten()
+        # y_pred = np.array(forecast_result).flatten()
+        # x = np.array(test.index)
+
+        # fig, ax = plt.subplots(figsize=(12, 6))
+        # ax.plot(x, y_true, label='Rzeczywiste wartości',
+        #         linewidth=2, color='blue', marker='o', markersize=4)
+        # ax.plot(x, y_pred, label='Predykcje modelu',
+        #         linestyle='--', color='red', linewidth=2, marker='s', markersize=4)
+
+        # ax.set_title(
+        #     f'Wydajność modelu ARIMA',
+        #     fontsize=13, fontweight='bold'
+        # )
+        # ax.set_xlabel('Data', fontsize=11)
+        # ax.set_ylabel('Cena', fontsize=11)
+        # ax.legend(loc='best', fontsize=10)
+        # ax.grid(alpha=0.3)
+        # plt.xticks(rotation=45)
+        # plt.tight_layout()
+        # plt.show()
+
         return {'MAE': mae, 'RMSE': rmse, 'MAPE': mape}
 
     def __plot_forecast(self, last_days=60):
@@ -130,7 +154,6 @@ class ARIMAModelService:
         metrics = self.__evaluate_model(test_size=test_size)
 
         forecast_df = self.__generate_forecast(steps=steps)
-
 
         forecast_data = forecast_df['Forecast'].iloc[-1]
 

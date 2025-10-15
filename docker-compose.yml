@@ -1,10 +1,8 @@
-version: '3.9'
-
 services:
   app:
     build:
       context: ./backend
-      dockerfile: ../Dockerfile
+      dockerfile: Dockerfile
     container_name: django_app
     command: >
       sh -c "python3 manage.py wait_for_db &&
@@ -12,7 +10,7 @@ services:
              python3 manage.py migrate &&
              python3 manage.py runserver 0.0.0.0:8000"
     volumes:
-      - ./backend:/backend
+      - ./backend:/app
     ports:
       - "8000:8000"
     environment:
@@ -26,8 +24,10 @@ services:
       - redis
 
   db:
-    image: postgres:13-alpine
+    image: postgres:14-alpine
     container_name: postgres_db
+    ports:
+      - "5432:5432"
     volumes:
       - dev-db-data:/var/lib/postgresql/data
     environment:
@@ -44,11 +44,13 @@ services:
   celery:
     build:
       context: ./backend
-      dockerfile: ../Dockerfile
+      dockerfile: Dockerfile
     container_name: celery_worker
-    command: celery -A root worker --loglevel=info --pool=solo
+    command: >
+      sh -c "python3 manage.py wait_for_db &&
+             celery -A root worker --loglevel=info --pool=solo"
     volumes:
-      - ./backend:/backend
+      - ./backend:/app
     environment:
       - DB_HOST=db
       - DB_NAME=devdb
@@ -56,19 +58,20 @@ services:
       - DB_PASSWORD=changeme
       - CELERY_BROKER_URL=redis://redis:6379/0
     depends_on:
-      - app
+      - db
       - redis
+      - app
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: ../Dockerfile
+      dockerfile: Dockerfile
     container_name: nextjs_frontend
     ports:
       - "3000:3000"
     volumes:
-      - ./frontend:/frontend
-    command: yarn dev
+      - ./frontend:/app
+    command: npm run start
     depends_on:
       - app
 

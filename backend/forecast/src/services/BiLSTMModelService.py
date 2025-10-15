@@ -1,9 +1,15 @@
+import matplotlib.pyplot as plt
 import pandas as pd
-from keras.models import Sequential
 import tensorflow as tf
-from sklearn.metrics import mean_squared_error, mean_absolute_error
-from ..services.process_data import ProcessData
 import numpy as np
+
+from keras.models import Sequential
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+from tensorflow.keras.layers import Input
+from keras.layers import LSTM, Dense, Bidirectional
+
+
+from .process_data import ProcessData
 from .IndicatorsService import IndicatorsService
 
 class BiLSTMModelService:
@@ -48,10 +54,11 @@ class BiLSTMModelService:
     def __create_model(self, input_shape, output_size=1):
         """Create BiLSTM model."""
         model = Sequential()
+        model.add(Input(shape=(input_shape[0], input_shape[1])))
         for i in range(self.num_hidden_layers):
             return_sequences = (i != self.num_hidden_layers - 1)
-            model.add(tf.keras.layers.Bidirectional(
-                tf.keras.layers.LSTM(
+            model.add(Bidirectional(
+                LSTM(
                     self.hidden_neurons, activation="tanh", return_sequences=return_sequences,
                 )
             ))
@@ -128,6 +135,34 @@ class BiLSTMModelService:
 
         return predicted_prices.flatten()
 
+    def __plot_training_predictions(self, model, x_train, y_train, x_test, y_test, scaler):
+        y_train_pred = model.predict(x_train)
+        y_train_pred = scaler.inverse_transform(y_train_pred)
+        y_train_true = scaler.inverse_transform(y_train.reshape(-1, 1))
+
+        y_test_pred = model.predict(x_test)
+        y_test_pred = scaler.inverse_transform(y_test_pred)
+        y_test_true = scaler.inverse_transform(y_test.reshape(-1, 1))
+
+        plt.figure(figsize=(12, 6))
+        plt.plot(y_train_true, label='Trening - Rzeczywiste', color='blue')
+        plt.plot(y_train_pred, label='Trening - Predykcja', color='red', linestyle='--')
+        plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
+                y_test_true, label='Test - Rzeczywiste', color='green')
+        plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
+                y_test_pred, label='Test - Predykcja', color='orange', linestyle='--')
+
+        plt.title(f'Wydajność modelu BiLSTM')
+        plt.xlabel('Czas (próbki)')
+        plt.ylabel('Cena')
+        plt.legend()
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
+        plt.show()
+
+
+
+
     def predict(self, data_processor=ProcessData()):
         """Train model, predict price & return accuracy + signals."""
         self.data = data_processor.get_data(ticker=self.ticker, data_feature=self.data_feature)
@@ -135,7 +170,6 @@ class BiLSTMModelService:
 
         model = self.__create_model(input_shape=(X_train.shape[1], X_train.shape[2]), output_size=1)
         model = self.__compile_and_train_model(model, X_train, y_train, X_test, y_test)
-
         future_price = self.__predict_future_data_prices(model, self.data, scaler, window_size=self.history_window_size)
         metrics = self.evaluate_model(model, X_test, y_test, scaler)
         signals = self.__analyze_signals()
@@ -164,4 +198,7 @@ class BiLSTMModelService:
         ]
 
 
-
+if __name__ == "__main__":
+    service = BiLSTMModelService(ticker="AAPL", data_feature="close")
+    result = service.predict()
+    print(result)

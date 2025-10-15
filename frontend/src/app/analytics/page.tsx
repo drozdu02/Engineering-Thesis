@@ -1,11 +1,10 @@
 'use client';
 
-import SidebarComponentAnalytics from "../components/analytics/sidebar-component-analytics";
 import { useEffect, useState } from "react";
 import api from "../api/lib/api";
 import { User } from "../api/lib/types";
-
-
+import ForestockSidebarComponent from "../components/forestock-sidebar-component";
+import MainContentAnalytics from "../components/analytics/main-content-analytics";
 export default function Analytics() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +37,8 @@ export default function Analytics() {
 
 
   return (
-  <SidebarComponentAnalytics />
+    <ForestockSidebarComponent>
+      <MainContentAnalytics/>
+    </ForestockSidebarComponent>
   );
 }

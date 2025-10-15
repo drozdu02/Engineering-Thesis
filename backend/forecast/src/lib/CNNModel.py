@@ -8,7 +8,7 @@ from PIL import Image
 from ..services.process_data import ProcessData
 
 
-class CNNClassificationChartService:
+class CNNClassificationModel:
     """Class for the CNN Classification model."""
     def __init__(self, epochs : int = 20):
         self.epochs = epochs
@@ -84,7 +84,7 @@ class CNNClassificationChartService:
     def __predict(self, user_input_image):
         yhat = self.__resize_user_input_image(user_input_image)
         label = int(yhat >= 0.5)
-        class_names = ["spadek", "wzrost"]
+        class_names = ["fall", "rise"]
         return {
             "prediction": class_names[label],
             "confidence": float(yhat[0][0])

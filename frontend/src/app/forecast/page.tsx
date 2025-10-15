@@ -1,10 +1,12 @@
 'use client';
+
 import { useRouter } from 'next/navigation';
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '../api/constants';
 import { useState, useEffect } from 'react';
 import api from '../api/lib/api';
-import SidebarComponent from '../components/forecast/sidebar-forecast-component';
 import { User } from '../api/lib/types';
+import ForestockSidebarComponent from '../components/forestock-sidebar-component';
+import MainContent from '../components/forecast/forecast-main-content';
 
 export default function Forecast() {
     const router = useRouter();
@@ -52,6 +54,8 @@ export default function Forecast() {
       );
     }
     return (
-      <SidebarComponent />
+      <ForestockSidebarComponent>
+        <MainContent/>
+      </ForestockSidebarComponent>
     );
   }

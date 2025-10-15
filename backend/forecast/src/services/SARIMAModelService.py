@@ -2,6 +2,8 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.stattools import acf, pacf
 import pandas as pd
+import matplotlib.pyplot as plt
+
 from .process_data import ProcessData
 
 class SARIMAModelService:
@@ -65,6 +67,35 @@ class SARIMAModelService:
             forecast_prices.append(float(last_price))
         return forecast_prices
 
+    def __plot_training_performance(self):
+        sarima_data = self.__sarima_data()
+        original_prices = sarima_data[self.data_feature].values
+        fitted_diffs = self.model.fittedvalues
+
+        last_price = original_prices[0]
+        fitted_prices = [last_price]
+        for diff in fitted_diffs:
+            last_price += diff
+            fitted_prices.append(last_price)
+        fitted_prices = fitted_prices[1:]
+
+        dates = sarima_data.index
+
+        fig, ax = plt.subplots(figsize=(12, 6))
+        ax.plot(dates, original_prices, label='Rzeczywiste ceny',
+                color='blue', linewidth=2)
+        ax.plot(dates, fitted_prices, label='Predykcje modelu (fitted)',
+                color='red', linestyle='--', linewidth=2)
+        ax.set_title(f'Wydajność modelu SARIMA',
+                    fontsize=13, fontweight='bold')
+        ax.set_xlabel('Data', fontsize=11)
+        ax.set_ylabel('Cena', fontsize=11)
+        ax.legend(loc='best')
+        ax.grid(alpha=0.3)
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        plt.show()
+
     def predict(self, steps=1):
         sarima_data = self.__sarima_data()
 
@@ -73,11 +104,10 @@ class SARIMAModelService:
         if any(isinstance(p, list) for p in prices):
             prices = [float(p[0]) for p in prices]
         dates = [d.strftime('%Y-%m-%d') for d in sarima_data.index]
-
         forecast_prices = self.__forecast_sarima(self.model, steps=steps)
         last_forecast = forecast_prices[-1]
 
-        result = {
+        result = [{
             "accuracy": None,
             "future_price": forecast_prices,
             "future_signals": None,
@@ -89,9 +119,9 @@ class SARIMAModelService:
                 },
                 "forecast": last_forecast
             }
-        }
+        }]
 
-        return [result]
+        return result
 
 
 

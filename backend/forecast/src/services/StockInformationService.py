@@ -1,5 +1,4 @@
 import yfinance as yf
-import pandas as pd
 from datetime import datetime, timedelta
 from curl_cffi import requests
 

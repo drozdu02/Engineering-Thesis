@@ -4,7 +4,9 @@ from celery import Celery
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "root.settings")
 
 app = Celery("root")
-
+app.conf.update(
+    CELERY_FORCE_EXECV=True,
+)
 app.config_from_object("django.conf:settings", namespace="CELERY")
 
 app.autodiscover_tasks()

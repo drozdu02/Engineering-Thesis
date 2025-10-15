@@ -1,13 +1,16 @@
 import pandas as pd
-from keras.layers import GRU, Dense, Bidirectional
-from keras.models import Sequential
-from tensorflow.keras.layers import Input
 import tensorflow as tf
 import matplotlib.pyplot as plt
 import numpy as np
-from .process_data import ProcessData
+
+from keras.layers import GRU, Dense, Bidirectional
+from keras.models import Sequential
+from tensorflow.keras.layers import Input
 from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+from .process_data import ProcessData
 from .IndicatorsService import IndicatorsService
+
 class BiGRUModelService:
     """Class representing BiGRU model."""
     def __init__(self, ticker : str, data_feature : str = 'close', history_window_size=60,
@@ -66,6 +69,7 @@ class BiGRUModelService:
             batch_size=self.batch_size,
             verbose=1,
         )
+
         return history
 
     def __evaluate_model(self, model, x_test, y_test, scaler):
@@ -120,6 +124,31 @@ class BiGRUModelService:
         predicted_prices = scaler.inverse_transform(predicted_prices_scaled)
         return predicted_prices.flatten()
 
+    def __plot_training_predictions(self, model, x_train, y_train, x_test, y_test, scaler):
+        y_train_pred = model.predict(x_train)
+        y_train_pred = scaler.inverse_transform(y_train_pred)
+        y_train_true = scaler.inverse_transform(y_train.reshape(-1, 1))
+
+        y_test_pred = model.predict(x_test)
+        y_test_pred = scaler.inverse_transform(y_test_pred)
+        y_test_true = scaler.inverse_transform(y_test.reshape(-1, 1))
+
+        plt.figure(figsize=(12, 6))
+        plt.plot(y_train_true, label='Trening - Rzeczywiste', color='blue')
+        plt.plot(y_train_pred, label='Trening - Predykcja', color='red', linestyle='--')
+        plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
+                y_test_true, label='Test - Rzeczywiste', color='green')
+        plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
+                y_test_pred, label='Test - Predykcja', color='orange', linestyle='--')
+
+        plt.title(f'Wydajność modelu BiGRU')
+        plt.xlabel('Czas (próbki)')
+        plt.ylabel('Cena')
+        plt.legend()
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
+        plt.show()
+
 
     def predict(self):
         dpr = ProcessData()
@@ -140,6 +169,7 @@ class BiGRUModelService:
         forecast_data = float(next_day_price[0])
         metrics = {k: float(v) for k, v in metrics.items()}
         future_price = [float(x) for x in next_day_price]
+
         return [
             {
                 "accuracy": metrics,
@@ -154,7 +184,10 @@ class BiGRUModelService:
         ]
 
 
-
+if __name__ == "__main__":
+    service = BiGRUModelService(ticker="AAPL", data_feature="close")
+    result = service.predict()
+    print(result)
 
 
 

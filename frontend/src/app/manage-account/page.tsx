@@ -1,9 +1,10 @@
 'use client';
-import SidebarComponentSecurity from "../components/security/sidebar-component-security";
+
 import { useState, useEffect } from "react";
 import api from "../api/lib/api";
 import { User } from "../api/lib/types";
-
+import ForestockSidebarComponent from "../components/forestock-sidebar-component";
+import MainContentSecurity from "../components/security/main-content-security";
 
 export default function ManageAccount() {
 
@@ -25,7 +26,8 @@ export default function ManageAccount() {
       checkAuth();
     }, []);
   return (
-    <SidebarComponentSecurity/>
-
+    <ForestockSidebarComponent>
+      <MainContentSecurity/>
+    </ForestockSidebarComponent>
   );
 }
