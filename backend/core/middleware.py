@@ -3,11 +3,12 @@ from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework import status
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 import hashlib
 import logging
 
+from .models import SecurityLog, BannedIP
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +55,29 @@ def ban_ip(ip : str, reason : str = "Rate limit exceeded", duration : Optional[i
         perm_ban_key = f"perm_ban_{ip}"
         cache.set(perm_ban_key,
                   {'reason' : f"Repeated violations : ({ban_count}) times",
-                  'banned_at' : datetime.now().isoformat()}, timeout=60 * 60 * 60 * 24 * 365)
+                  'banned_at' : datetime.now().isoformat()}, timeout=60 * 60 * 24 * 365)
         logger.critical(f"IP {ip} permanently banned after {ban_count} bans.")
         BLACKLISTED_IPS.add(ip)
+        SecurityLog.objects.create(
+            ip_address=ip,
+            event_type='',
+            description=f"Repeated violations : ({ban_count}) times",
+            request_path='',
+            user_agent='system_auto_ban',
+            created_at=timezone.now(),
+        )
+        BannedIP.objects.create(
+            ip_address=ip,
+            ban_type='permanent',
+            reason=f"Repeated violations : ({ban_count}) times",
+            ban_count=ban_count,
+            banned_at=timezone.now(),
+            expires_at=None,
+            banned_by=None,
+            user_agent='system_auto_ban',
+            last_request_path='',
+        )
+
     else:
         cache.set(temp_ban_key,
                   {'reason' : reason,
@@ -64,6 +85,12 @@ def ban_ip(ip : str, reason : str = "Rate limit exceeded", duration : Optional[i
                    'expires_at' : (datetime.now() + timedelta(seconds=ban_duration)).isoformat()},
                   timeout=ban_duration)
         logger.warning(f"IP {ip} temporarily banned for {ban_duration}. Reason: {reason}")
+        SecurityLog.objects.create(
+            event_type='ban_applied',
+            ip_address=ip,
+            description=f"Temporary ban for {ban_duration}s. Reason: {reason}",
+            user_agent='system_auto_ban'
+        )
 
 
 def track_requests(ip : str, endpoint : str) -> bool:
@@ -179,55 +206,7 @@ class SecurityMiddleware(MiddlewareMixin):
 
         return response
 
-# class APIKeySecurityMiddleware(MiddlewareMixin):
 
-#     PROTECTED_ENDPOINTS = [
-#         ''
-#     ]
-
-#     def process_request(self, request):
-#         requires_api_key = any(
-#             request.path.startswith(endpoint) for endpoint in self.PROTECTED_ENDPOINTS
-#         )
-
-#         if not requires_api_key:
-#             return None
-
-#         api_key = request.META.get('HTTP_X_API_KEY')
-
-#         if not api_key:
-#             return JsonResponse({
-#                 "error": "Unauthorized",
-#                 "message": "API key is required."
-#             }, status=status.HTTP_401_UNAUTHORIZED)
-
-#         valid_key_hash = cache.get(f"api_key_{api_key}")
-
-#         if not valid_key_hash:
-#             try:
-#                 key_obj = APIKey.objects.get(key=api_key, is_active=True)
-#                 cache.set(f"api_key_{api_key}", True, timeout=60 * 60)
-
-#                 key_obj.last_used = datetime.now()
-#                 key_obj.request_count += 1
-#                 key_obj.save(update_fields=['last_used', 'request_count'])
-#             except APIKey.DoesNotExist:
-#                 ip = get_client_ip(request=request)
-#                 logger.warning(f"Invalid API key attempt from {ip}")
-
-#                 failed_key = f"failed_api_key_{ip}"
-#                 failed_count = cache.get(failed_key, 0) + 1
-#                 cache.set(failed_key, failed_count, timeout=60 * 60)
-
-#                 if failed_count >= 5:
-#                     ban_ip(ip, reason="Multiple invalid API key attempts", duration=60 * 60)
-
-#                 return JsonResponse({
-#                     "error" : "Invalid API key",
-#                     "detail" : "The provided API key is invalid or inactive"
-#                 }, status=status.HTTP_401_UNAUTHORIZED)
-
-#         return None
 
 class DDoSProtectionMiddleware(MiddlewareMixin):
     def process_request(self, request):

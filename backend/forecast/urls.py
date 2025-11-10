@@ -20,7 +20,9 @@ from .views import (BiGRUForecastView,
                     StockNewsStatusView,
                     StockNewsView,
                     StockMarketInfoView,
-                    StockMarketInfoStatusView
+                    StockMarketInfoStatusView,
+                    LogisticRegressionStatusView,
+                    LogisticRegressionView,
 )
 app_name='forecast'
 
@@ -37,6 +39,10 @@ urlpatterns = [
     path('linear_regression/status/<str:task_id>/', LinearRegressionStatusView.as_view(), name='linear-regression-forecast-status'),
     path('linear_regression/<str:ticker>/<str:data_feature>/', LinearRegressionView.as_view(),
          name='linear-regression-forecast'),
+
+    path('logistic_regression/status/<str:task_id>/', LogisticRegressionStatusView.as_view(), name='logistic-regression-forecast-status'),
+    path('logistic_regression/<str:ticker>/<str:period>/', LogisticRegressionView.as_view(),
+         name='logistic-regression-forecast'),
 
     path('bilstm/status/<str:task_id>/', BiLSTMForecastStatusView.as_view(), name='bilstm-forecast-status'),
     path('bilstm/<str:ticker>/<str:data_feature>/', BiLSTMForecastView.as_view(), name='bilstm-forecast'),

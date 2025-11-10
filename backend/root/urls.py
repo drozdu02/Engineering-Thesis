@@ -47,6 +47,7 @@ urlpatterns = [
     path("api/core/", include("core.urls"), name="core"),
     path("api/user/", include("user.urls"), name="user"),
     path("api/forecast/", include("forecast.urls"), name="forecast"),
+    path("api/core/", include("core.urls"), name="core"),
 ]
 
 

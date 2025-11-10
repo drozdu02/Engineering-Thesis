@@ -153,6 +153,48 @@ class LinearRegressionStatusView(APIView):
         return JsonResponse(response_data)
 
 
+
+class LogisticRegressionView(APIView):
+    def post(self, request, ticker : str):
+        cache_key = generate_cache_key('logistic_regression', ticker=ticker)
+        cached_result = cache.get(cache_key)
+        if cached_result:
+            logger.info(f"Returnig cached result for logistic regression : {ticker} " )
+            return JsonResponse({
+                "message": "Returning cached result",
+                "task_id" : cached_result['task_id'],
+                "cached" : True,
+            }, status=status.HTTP_200_OK)
+
+        task = predict_linear_regression.delay(ticker)
+        if task is not None:
+            cache.set(cache_key, {'task_id': task.id}, timeout=CACHE_TIMEOUT)
+            return JsonResponse({
+                "message": "Task submitted successfully",
+                "task_id": task.id
+            })
+        return JsonResponse(
+            {
+                "message": "Something went wrong. Please try again."
+             }, status=status.HTTP_400_BAD_REQUEST)
+
+class LogisticRegressionStatusView(APIView):
+    def get(self, request, task_id: str):
+        result_cache_key = f"result:logistic_regression:{task_id}"
+        cached_result = cache.get(result_cache_key)
+        if cached_result:
+            logger.info(f"Returning cached result for task : {task_id}")
+            return JsonResponse(cached_result)
+
+        task_result = AsyncResult(task_id)
+        response_data = {
+            'status': task_result.state
+        }
+        if task_result.state == 'SUCCESS':
+            response_data['result'] = task_result.result
+            cache.set(result_cache_key, response_data, timeout=CACHE_TIMEOUT)
+        return JsonResponse(response_data)
+
 class ARIMAModelView(APIView):
     permission_classes = [IsAuthenticated]
     def post(self, request, ticker : str, data_feature : str):

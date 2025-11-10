@@ -37,7 +37,7 @@ export default function InstructionSection() {
             viewport={{ once: true }}
           >
             <h2 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-6">
-              Jak działa <span className="text-blue-600">ForeStock</span>?
+              How does <span className="text-blue-600">ForeStock</span> work?
             </h2>
             <p className="text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
               A simple, four-step process that guides you from selecting instruments

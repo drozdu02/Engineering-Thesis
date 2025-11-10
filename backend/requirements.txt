@@ -16,7 +16,11 @@ tensorflow
 scikit-learn
 matplotlib
 pandas
+Cython
+scipy
+joblib
 yfinance
+numpy
 celery
 redis
 dj-rest-auth[with_social]

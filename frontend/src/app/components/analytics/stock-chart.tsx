@@ -1,5 +1,5 @@
 import React from "react";
-import { IndicatorDataPoint } from "./indicator-selector";
+import { IndicatorDataPoint } from "@/app/api/lib/types";
 import { Line } from "react-chartjs-2";
 export interface StockPriceDataPoint {
   date: string;
@@ -38,6 +38,19 @@ const StockChart: React.FC<StockChartProps> = ({ indicatorData, priceData, indic
     interaction: {
       mode: 'index' as const,
       intersect: false,
+    },
+    plugins: {
+      legend: { position: "top" as const },
+      tooltip: { mode: "index" as const, intersect: false },
+      zoom: {
+        pan: { enabled: true, mode: "x" as const },
+        zoom: {
+          wheel: { enabled: true },
+          pinch: { enabled: true },
+          drag: { enabled: false },
+          mode: "x" as const,
+        },
+      },
     },
     stacked: false,
     scales: {

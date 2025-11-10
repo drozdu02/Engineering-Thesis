@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import yfinance as yf
+import warnings
 
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.linear_model import LogisticRegression
@@ -9,12 +10,14 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.preprocessing import StandardScaler
 
 from typing import Tuple, Dict, Optional
-# from .process_data import ProcessData
-from process_data import ProcessData
+from .process_data import ProcessData
+# from process_data import ProcessData
 
+warnings.filterwarnings("ignore")  
 
 class LogisticRegressionService:
-    def __init__(self, ticker: str, period: str):
+    """Service for Logistic Regression forecasting."""
+    def __init__(self, ticker: str, period: str = '2y'):
         self.ticker = ticker
         self.period = period
         self.features = ['Open', 'High', 'Low', 'Close', 'Volume', 'Previous Close']
@@ -26,6 +29,7 @@ class LogisticRegressionService:
         self.data = self.__load_and_prepare_data()
 
     def __load_and_prepare_data(self) -> pd.DataFrame:
+        """Load and prepare data for Logistic Regression."""
         data = ProcessData.get_data_logistic_regression(
             ticker=self.ticker, period=self.period
         )
@@ -40,6 +44,7 @@ class LogisticRegressionService:
         return data
 
     def __convert_data_for_logistic_regression(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Convert raw data to format suitable for Logistic Regression."""
         df = data.copy()
         df = df.sort_index()
 
@@ -65,6 +70,7 @@ class LogisticRegressionService:
     def split_data(
         self, test_size: float = 0.2, random_state: int = 42
     ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.DataFrame, pd.Series]:
+        """Split data into training and testing sets."""
         X, y = self.data[self.features].copy(), self.data['Trend'].copy()
         X, y = X.align(y, join='inner', axis=0)
 
@@ -75,7 +81,8 @@ class LogisticRegressionService:
         return X_train, X_test, y_train, y_test, X, y
 
     def hyperparameter_tuning(self, cv: int = 3, n_jobs: int = -1) -> Dict:
-        X_train, X_test, y_train, y_test, X, y = self.split_data()
+        """Perform hyperparameter tuning using GridSearchCV."""
+        X_train, _, y_train, _, _, _ = self.split_data()
 
         X_train_scaled = self.scaler.fit_transform(X_train)
 
@@ -110,6 +117,7 @@ class LogisticRegressionService:
         return self.best_params
 
     def create_model(self, use_tuning: bool = True) -> Tuple[LogisticRegression, np.ndarray, float]:
+        """Create and train the Logistic Regression model."""
         if use_tuning and self.best_params is None:
             parameters = self.hyperparameter_tuning()
         elif use_tuning:
@@ -144,6 +152,7 @@ class LogisticRegressionService:
         return model, y_pred, accuracy
 
     def future_vector(self) -> pd.DataFrame:
+        """Prepare future data vector for prediction."""
         if self.data is None or self.data.empty:
             raise ValueError("No data for prediction.")
 
@@ -168,7 +177,7 @@ class LogisticRegressionService:
 
 
     def plot_confusion_matrix(self) -> plt.Figure:
-
+        """Plot the confusion matrix for the model's predictions."""
         if self.model is None:
             raise ValueError("Model has not been trained yet.")
 
@@ -201,10 +210,11 @@ class LogisticRegressionService:
         return fig
 
     def get_model_info(self) -> Dict:
+        """Retrieve model information and performance metrics."""
         if self.model is None:
             return {"status": "Model has not been trained yet."}
 
-        X_train, X_test, y_train, y_test, _, _ = self.split_data()
+        X_train, X_test, _, y_test, _, _ = self.split_data()
         X_test_scaled = self.scaler.transform(X_test)
         y_pred = self.model.predict(X_test_scaled)
 
@@ -222,28 +232,8 @@ class LogisticRegressionService:
             "classification_report": classification_report(y_test, y_pred, output_dict=True)
         }
 
- 
-
-
-
-
-
-if __name__ == '__main__':
-    service = LogisticRegressionService(ticker="AAPL", period="5y")
-    model, predictions, accuracy = service.create_model(use_tuning=True)
-    prediction = service.predict()
-    print(prediction)
-
-    fig = service.plot_confusion_matrix()
-    plt.show()
-
-
-
-
-
-
-
-
-
-
-
+if __name__ == "__main__":
+    service = LogisticRegressionService(ticker="AAPL")
+    prediction = service.predict(use_tuning=True)
+    print("Prediction:", prediction)
+    print(service.get_model_info())

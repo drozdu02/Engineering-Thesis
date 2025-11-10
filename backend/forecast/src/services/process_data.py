@@ -7,6 +7,7 @@ import tensorflow as tf
 import os
 
 class ProcessData:
+    """Class for processing financial data for various forecasting models."""
     def __init__(self):
         self.window_size = 60
         self.forecast_horizon = 1
@@ -14,6 +15,7 @@ class ProcessData:
 
 
     def get_data(self, ticker: str, data_feature: str, period: str = '2y'):
+        """Get method for data retrieval."""
         df = yf.download(tickers=ticker, period=period)
 
         if isinstance(df.columns, pd.MultiIndex):
@@ -30,23 +32,29 @@ class ProcessData:
 
         return series.values.reshape(-1, 1)
 
-    def get_data_sarima(self, ticker: str, period="2y", interval="1wk") -> pd.DataFrame:
+    def get_data_sarima(self, ticker: str, period="10y", interval="1d") -> pd.DataFrame:
+        """Get method for SARIMA data retrieval."""
         data = yf.download(tickers=ticker, period=period, interval=interval)
         data = data.reset_index()
         return data
 
     @staticmethod
     def get_data_logistic_regression(ticker : str, period : str) -> pd.DataFrame:
+        """Get method for Logistic Regression data retrieval."""
         data = yf.download(tickers=ticker, period=period)
         return data
+    
+
 
 
     @staticmethod
-    def get_data_arima(ticker : str, period="1y") -> pd.DataFrame: #Zmienilem z metody statycznej na obiektowa, wiec jak cos nie bedzie dzialac to trzeba z powrotem zmienic na statyczna!
+    def get_data_arima(ticker : str, period="1y") -> pd.DataFrame: 
+        """Get method for ARIMA data retrieval."""
         data = yf.download(tickers=ticker, period=period)
         return data
 
     def get_data_lr(self, ticker: str, period : str = '2y'):
+        """Get method for LR data retrieval."""
         data = yf.download(
             tickers=ticker,
             period=period,
@@ -58,6 +66,7 @@ class ProcessData:
         return data
 
     def create_features_lr(self, data):
+        """Create features for Linear Regression model."""
         data['PrevClose'] = data['Close'].shift(1)
         data['High-low'] = data['High'] - data['Low']
         data['Open-close'] = data['Open'] - data['Close']
@@ -68,6 +77,7 @@ class ProcessData:
 
 
     def create_window_bigru(self, data):
+        """Create sliding windows for BiGRU model."""
         x, y = [], []
         for i in range(len(data)-self.window_size - self.forecast_horizon - 1):
             x.append(data[i : i + self.window_size])
@@ -75,6 +85,7 @@ class ProcessData:
         return np.array(x), np.array(y).reshape(-1, self.forecast_horizon)
 
     def create_window_bilstm(self, data):
+        """Create sliding windows for BiLSTM model."""
         x, y = [], []
         for i in range(len(data)-self.window_size - self.forecast_horizon - 1):
             x.append(data[i : i + self.window_size])
@@ -82,6 +93,7 @@ class ProcessData:
         return np.array(x), np.array(y)
 
     def prepare_data(self, data, model):
+        """Prepare data for deep learning models."""
         train_size = int(len(data) * 0.8)
         train_data = data[:train_size]
         test_data = data[train_size:]
@@ -105,6 +117,7 @@ class ProcessData:
 
 
     def process_data_cnn(self):
+        """Process data for CNN model."""
         base_dir = os.path.dirname(os.path.abspath(__file__))
         data_dir = os.path.join(base_dir, '..', 'data')
         data_dir = os.path.abspath(data_dir)
@@ -113,4 +126,5 @@ class ProcessData:
         data = data.map(lambda x, y : (x / 255.0, y))
 
         return data
+
 

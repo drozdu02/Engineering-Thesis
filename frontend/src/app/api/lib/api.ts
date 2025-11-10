@@ -40,6 +40,9 @@ api.interceptors.request.use(
           return api(originalRequest);
         } catch (refreshError) {
           accessToken = null;
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login';
+          }
           return Promise.reject(refreshError);
         }
       }

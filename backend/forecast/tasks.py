@@ -1,3 +1,6 @@
+from celery import shared_task
+import os
+
 from .src.services.BiGRUModelService import BiGRUModelService
 from .src.services.LinearRegressionModelService import LinearRegressionModelService
 from .src.services.BiLSTMModelService import BiLSTMModelService
@@ -6,8 +9,7 @@ from .src.services.IndicatorsService import IndicatorsService
 from .src.services.CNNClassificationChartService import CNNClassificationChartService
 from .src.services.SARIMAModelService import SARIMAModelService
 from .src.services.StockInformationService import StockInformationService
-from celery import shared_task
-import os
+from .src.services.LogisticRegressionService import LogisticRegressionService
 
 @shared_task
 def predict_bigru(ticker : str, data_feature : str):
@@ -18,6 +20,11 @@ def predict_bigru(ticker : str, data_feature : str):
 def predict_linear_regression(ticker: str, data_feature : str):
     service = LinearRegressionModelService(ticker=ticker, data_feature=data_feature)
     return service.predict()
+
+@shared_task
+def predict_logistic_regression(ticker: str, period: str = '2y'):
+    service = LogisticRegressionService(ticker=ticker, period=period)
+    return service.predict(use_tuning=True)
 
 @shared_task
 def predict_bilstm(ticker: str, data_feature : str):

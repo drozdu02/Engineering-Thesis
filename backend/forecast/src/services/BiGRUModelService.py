@@ -2,17 +2,21 @@ import pandas as pd
 import tensorflow as tf
 import matplotlib.pyplot as plt
 import numpy as np
+import warnings
 
+from typing import List, Dict
 from keras.layers import GRU, Dense, Bidirectional
 from keras.models import Sequential
 from tensorflow.keras.layers import Input
-from sklearn.metrics import mean_squared_error, mean_absolute_error
+from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolute_percentage_error, r2_score
 
 from .process_data import ProcessData
 from .IndicatorsService import IndicatorsService
 
+warnings.filterwarnings("ignore")
+
 class BiGRUModelService:
-    """Class representing BiGRU model."""
+    """Service class for BiGRU model operations."""
     def __init__(self, ticker : str, data_feature : str = 'close', history_window_size=60,
                  batch_size=64,
                  hidden_neurons=128,
@@ -36,7 +40,8 @@ class BiGRUModelService:
         self.indicators_service = IndicatorsService(ticker=self.ticker)
         self.all_indicators_data = self.indicators_service.all_indicators()
 
-    def __validate_feature(self, data_feature: str):
+    def __validate_feature(self, data_feature: str) -> str:
+        """Validate feature columns for the model."""
         mapping = {
             "close": "Close",
             "open": "Open"
@@ -47,7 +52,7 @@ class BiGRUModelService:
 
         return mapping[key]
 
-    def __create_model(self, input_shape, output_size=1):
+    def __create_model(self, input_shape, output_size=1) -> Sequential:
         """Method for creating a BiGRU model."""
         model = Sequential()
         model.add(Input(shape=(input_shape[0], input_shape[1])))
@@ -57,7 +62,7 @@ class BiGRUModelService:
         model.add(Dense(output_size))
         return model
 
-    def __compile_and_train_model(self, model, train_data, train_labels, val_data, val_labels):
+    def __compile_and_train_model(self, model, train_data, train_labels, val_data, val_labels) -> tf.keras.callbacks.History:
         """Method for compiling and training the BiGRU model."""
         optimizer = tf.keras.optimizers.Adam(learning_rate=self.learning_rate, beta_1=self.beta1, beta_2=self.beta2, epsilon=self.epsilon)
         model.compile(optimizer=optimizer, loss='mse', metrics=['mae'])
@@ -72,16 +77,19 @@ class BiGRUModelService:
 
         return history
 
-    def __evaluate_model(self, model, x_test, y_test, scaler):
+    def __evaluate_model(self, model, x_test, y_test, scaler) -> Dict[str, float]:
+        """Method for evaluating the BiGRU model."""
         preds = model.predict(x_test)
         preds = scaler.inverse_transform(preds)
         y_true = scaler.inverse_transform(y_test.reshape(-1, 1))
 
         rmse = np.sqrt(mean_squared_error(y_true, preds))
         mae = mean_absolute_error(y_true, preds)
+        mape = mean_absolute_percentage_error(y_true, preds)
+        r2 = r2_score(y_true, preds)
         return {"RMSE": rmse, "MAE": mae}
 
-    def __analyze_signals(self):
+    def __analyze_signals(self) -> Dict[str, str]:
         """Generate trading signals based on indicators."""
         latest = self.all_indicators_data.iloc[-1]
         signals = {}
@@ -114,7 +122,7 @@ class BiGRUModelService:
 
         return signals
 
-    def __predict_future_prices(self, model, data, scaler, window_size):
+    def __predict_future_prices(self, model, data, scaler, window_size) -> np.ndarray:
         """Method for predicting future prices using BiGRU model."""
         last_data = data[-window_size:]
         last_data_scaled = scaler.transform(last_data.reshape(-1, 1))
@@ -125,6 +133,7 @@ class BiGRUModelService:
         return predicted_prices.flatten()
 
     def __plot_training_predictions(self, model, x_train, y_train, x_test, y_test, scaler):
+        """Plot training and testing predictions."""
         y_train_pred = model.predict(x_train)
         y_train_pred = scaler.inverse_transform(y_train_pred)
         y_train_true = scaler.inverse_transform(y_train.reshape(-1, 1))
@@ -150,7 +159,8 @@ class BiGRUModelService:
         plt.show()
 
 
-    def predict(self):
+    def predict(self) -> List[Dict[str, any]]:
+        """Main method to execute the BiGRU model prediction workflow."""
         dpr = ProcessData()
         data = dpr.get_data(ticker=self.ticker, data_feature=self.data_feature)
         x_train, x_test, y_train, y_test, scaler = dpr.prepare_data(data, model='bigru')
@@ -170,7 +180,7 @@ class BiGRUModelService:
         metrics = {k: float(v) for k, v in metrics.items()}
         future_price = [float(x) for x in next_day_price]
 
-        return [
+        result = [
             {
                 "accuracy": metrics,
                 "future_price": future_price,
@@ -182,15 +192,5 @@ class BiGRUModelService:
                 }
             }
         ]
-
-
-if __name__ == "__main__":
-    service = BiGRUModelService(ticker="AAPL", data_feature="close")
-    result = service.predict()
-    print(result)
-
-
-
-
-
+        return result
 

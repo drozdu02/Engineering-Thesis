@@ -2,15 +2,18 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import tensorflow as tf
 import numpy as np
+import warnings
 
+from typing import List, Dict
 from keras.models import Sequential
-from sklearn.metrics import mean_squared_error, mean_absolute_error
+from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolute_percentage_error, r2_score
 from tensorflow.keras.layers import Input
 from keras.layers import LSTM, Dense, Bidirectional
 
-
 from .process_data import ProcessData
 from .IndicatorsService import IndicatorsService
+
+warnings.filterwarnings("ignore")
 
 class BiLSTMModelService:
     """BiLSTM neural network model service for predicting future prices."""
@@ -41,7 +44,7 @@ class BiLSTMModelService:
 
         self.data = None
 
-    def __validate_feature(self, data_feature: str):
+    def __validate_feature(self, data_feature: str) -> str:
         mapping = {
             "close": "Close",
             "open": "Open"
@@ -51,7 +54,7 @@ class BiLSTMModelService:
             raise ValueError(f"Unsupported feature: {data_feature}")
         return mapping[key]
 
-    def __create_model(self, input_shape, output_size=1):
+    def __create_model(self, input_shape, output_size=1) -> Sequential:
         """Create BiLSTM model."""
         model = Sequential()
         model.add(Input(shape=(input_shape[0], input_shape[1])))
@@ -65,7 +68,7 @@ class BiLSTMModelService:
         model.add(tf.keras.layers.Dense(output_size))
         return model
 
-    def __compile_and_train_model(self, model, train_data, train_labels, test_data, test_labels):
+    def __compile_and_train_model(self, model, train_data, train_labels, test_data, test_labels) -> Sequential:
         """Compile and train BiLSTM model."""
         optimizer = tf.keras.optimizers.Adam(learning_rate=self.learning_rate, beta_1=self.beta_1, beta_2=self.beta_2, epsilon=self.epsilon)
         model.compile(optimizer=optimizer, loss='mse', metrics=['mae'])
@@ -78,16 +81,19 @@ class BiLSTMModelService:
         )
         return model
 
-    def evaluate_model(self, model, x_test, y_test, scaler):
+    def evaluate_model(self, model, x_test, y_test, scaler) -> Dict[str, float]:
         preds = model.predict(x_test)
         preds = scaler.inverse_transform(preds)
         y_true = scaler.inverse_transform(y_test.reshape(-1, 1))
 
         rmse = np.sqrt(mean_squared_error(y_true, preds))
         mae = mean_absolute_error(y_true, preds)
+        mape = mean_absolute_percentage_error(y_true, preds)
+        r2 = r2_score(y_true, preds)
         return {"RMSE": rmse, "MAE": mae}
+        # return {"RMSE": rmse, "MAE": mae, "MAPE": mape, "R2": r2}
 
-    def __analyze_signals(self):
+    def __analyze_signals(self) -> Dict[str, str]:
         """Generate trading signals from indicators."""
         latest = self.all_indicators_data.iloc[-1]
         signals = {}
@@ -124,7 +130,7 @@ class BiLSTMModelService:
 
         return signals
 
-    def __predict_future_data_prices(self, model, data, scaler, window_size):
+    def __predict_future_data_prices(self, model, data, scaler, window_size) -> np.ndarray:
         """Predict future prices using BiLSTM model."""
         last_data = data[-window_size:]
         last_data_scaled = scaler.transform(last_data)
@@ -163,7 +169,7 @@ class BiLSTMModelService:
 
 
 
-    def predict(self, data_processor=ProcessData()):
+    def predict(self, data_processor=ProcessData()) -> List[Dict[str, any]]:
         """Train model, predict price & return accuracy + signals."""
         self.data = data_processor.get_data(ticker=self.ticker, data_feature=self.data_feature)
         X_train, X_test, y_train, y_test, scaler = data_processor.prepare_data(self.data, model="bilstm")
@@ -184,7 +190,7 @@ class BiLSTMModelService:
         forecast_data = float(future_price[0])
         metrics = {k: float(v) for k, v in metrics.items()}
         future_price = [float(x) for x in future_price]
-        return [
+        result = [
             {
                 "accuracy": metrics,
                 "future_price": future_price,
@@ -196,9 +202,5 @@ class BiLSTMModelService:
                 }
             }
         ]
+        return result
 
-
-if __name__ == "__main__":
-    service = BiLSTMModelService(ticker="AAPL", data_feature="close")
-    result = service.predict()
-    print(result)

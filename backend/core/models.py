@@ -84,7 +84,6 @@ class SecurityLog(models.Model):
 
     EVENT_TYPES = [
         ('rate_limit', 'Rate Limit Exceeded'),
-        ('invalid_api_key', 'Invalid API Key'),
         ('suspicious_pattern', 'Suspicious Pattern'),
         ('ddos_attempt', 'DDoS Attempt'),
         ('ban_applied', 'Ban Applied'),

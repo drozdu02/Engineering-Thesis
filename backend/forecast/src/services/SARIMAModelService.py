@@ -1,21 +1,33 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import warnings
+import itertools
+import numpy as np
+
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.stattools import acf, pacf
-import pandas as pd
-import matplotlib.pyplot as plt
+from typing import List, Dict
+from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolute_percentage_error, r2_score
 
 from .process_data import ProcessData
 
+warnings.filterwarnings("ignore")
+
 class SARIMAModelService:
-    def __init__(self, ticker: str, data_feature: str = 'close'):
+    """Service for SARIMA model training and forecasting."""
+    def __init__(self, ticker: str, data_feature: str = 'close', use_tuning : bool = False):
         self.ticker = ticker
-        self.order = (1, 1, 1)
+        self.use_tuning = use_tuning
+
+        self.order = (0, 0, 0)
         self.seasonal_order = (0, 0, 0, 0)
         self.data_feature = self.__validate_feature(data_feature)
         self.data = ProcessData().get_data_sarima(ticker=self.ticker)
         self.model = self.__train_sarima()
 
-    def __validate_feature(self, data_feature: str):
+    def __validate_feature(self, data_feature: str) -> str:
+        """Validate the data feature."""
         allowed_features = ['open', 'close']
         feature_lower = data_feature.lower().strip()
         if feature_lower not in allowed_features:
@@ -23,12 +35,13 @@ class SARIMAModelService:
         return feature_lower.capitalize()
 
     def __check_stationarity(self, series: pd.Series) -> str:
+        """Check if the time series is stationary using the Augmented Dickey-Fuller test."""
         series = series.dropna()
         res = adfuller(series)
-        print(f"ADF Statistic: {res[0]}, p-value: {res[1]}")
         return 'Stationary' if res[1] < 0.05 else 'Non-Stationary'
 
     def __stationarize_data(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Stationarize the data if necessary."""
         series_col = self.data_feature
         if self.__check_stationarity(data[series_col]) == 'Non-Stationary':
             data[f'{series_col}_diff_1'] = data[series_col].diff()
@@ -36,8 +49,45 @@ class SARIMAModelService:
         if self.__check_stationarity(data[f'{series_col}_diff_1']) != 'Stationary':
             raise ValueError("Data could not be stationarized.")
         return data
+    
+    def __find_optimal_sarima(self, data : pd.Series, 
+                              p_values = range(0, 3),
+                              d_values = range(0, 3),
+                              q_values = range(0, 3),
+                              P_values = range(0, 3),
+                              D_values = range(0, 3),
+                              Q_values = range(0, 3),
+                              s = [0, 12]
+                              ) -> Dict[str, any]:
+        """Find optimal SARIMA parameters using AIC criterion."""
+        best_score, best_cfg = float("inf"), None
+        result = []
+        for order in itertools.product(p_values, d_values, q_values):
+            for seasonal_order in itertools.product(P_values, D_values, Q_values, s):
+                try:
+                    model = SARIMAX(data, 
+                                    order=order, 
+                                    seasonal_order=seasonal_order, 
+                                    enforce_stationarity=False,
+                                    enforce_invertibility=False
+                                    )
+                    model_fit = model.fit(disp=False)
+                    aic = model_fit.aic
+                    result.append((order, seasonal_order, aic))
+                    if aic < best_score:
+                        best_score, best_cfg = aic, (order, seasonal_order)
+                except:
+                    continue
+        
+        parameters = {
+            "order" : best_cfg[0],
+            "seasonal_order" : best_cfg[1],
+            "aic" : best_score,
+        }
+        return parameters
 
     def __sarima_data(self) -> pd.DataFrame:
+        """Prepare data for SARIMA modeling."""
         data = self.__stationarize_data(self.data.copy())
         if isinstance(data.index, pd.MultiIndex):
             data = data.reset_index()
@@ -49,16 +99,30 @@ class SARIMAModelService:
             sarima_data.index = pd.to_datetime(sarima_data.index)
         return sarima_data
 
-    def __train_sarima(self, order=None, seasonal_order=None):
-        if order is None:
-            order = self.order
-        if seasonal_order is None:
-            seasonal_order = self.seasonal_order
-        sarima_data = self.__sarima_data()
-        model = SARIMAX(sarima_data[f'{self.data_feature}_diff_1'], order=order, seasonal_order=seasonal_order)
-        return model.fit(disp=False)
+    def __train_sarima(self, order=None, seasonal_order=None) -> SARIMAX: 
+        """Train the SARIMA model, with optional hyperparameter tuning.""" 
+        sarima_data = self.__sarima_data() 
+        y = sarima_data[f'{self.data_feature}_diff_1'] 
+        if self.use_tuning: 
+            tuned = self.__find_optimal_sarima(y) 
+            order, seasonal_order = tuned['order'], tuned['seasonal_order'] 
+        else: 
+            order = self.order if order is None else order 
+            seasonal_order = self.seasonal_order if seasonal_order is None else seasonal_order 
 
-    def __forecast_sarima(self, model_fit, steps=4) -> list[float]:
+        model = SARIMAX(y, order=order, seasonal_order=seasonal_order, enforce_stationarity=False, enforce_invertibility=False) 
+        model_fit = model.fit(disp=False) 
+        fitted_vals = model_fit.fittedvalues 
+        mae = mean_absolute_error(y, fitted_vals) 
+        mape = mean_absolute_percentage_error(y, fitted_vals) 
+        r2 = r2_score(y, fitted_vals) 
+        mse = mean_squared_error(y, fitted_vals) 
+        rmse = mse ** 0.5 
+        print(f"MAE={mae:}, MAPE={mape}, RMSE={rmse}, R²={r2}") 
+        return model_fit
+
+    def __forecast_sarima(self, model_fit, steps=4) -> List[float]:
+        """Generate SARIMA forecast."""
         last_price = self.data[self.data_feature].iloc[-1]
         forecast_diffs = model_fit.forecast(steps=steps)
         forecast_prices = []
@@ -68,6 +132,7 @@ class SARIMAModelService:
         return forecast_prices
 
     def __plot_training_performance(self):
+        """Plot the training performance of the SARIMA model."""
         sarima_data = self.__sarima_data()
         original_prices = sarima_data[self.data_feature].values
         fitted_diffs = self.model.fittedvalues
@@ -77,26 +142,28 @@ class SARIMAModelService:
         for diff in fitted_diffs:
             last_price += diff
             fitted_prices.append(last_price)
+
         fitted_prices = fitted_prices[1:]
 
         dates = sarima_data.index
 
         fig, ax = plt.subplots(figsize=(12, 6))
-        ax.plot(dates, original_prices, label='Rzeczywiste ceny',
+        ax.plot(dates, original_prices, label='Actual prices',
                 color='blue', linewidth=2)
-        ax.plot(dates, fitted_prices, label='Predykcje modelu (fitted)',
+        ax.plot(dates, fitted_prices, label='Model prediction (fitted)',
                 color='red', linestyle='--', linewidth=2)
-        ax.set_title(f'Wydajność modelu SARIMA',
+        ax.set_title(f'SARIMA Model Performance',
                     fontsize=13, fontweight='bold')
-        ax.set_xlabel('Data', fontsize=11)
-        ax.set_ylabel('Cena', fontsize=11)
+        ax.set_xlabel('Date', fontsize=11)
+        ax.set_ylabel('Price', fontsize=11)
         ax.legend(loc='best')
         ax.grid(alpha=0.3)
         plt.xticks(rotation=45)
         plt.tight_layout()
         plt.show()
 
-    def predict(self, steps=1):
+    def predict(self, steps=1) -> List[Dict[str, any]]:
+        """Generate SARIMA forecast and prepare the result."""
         sarima_data = self.__sarima_data()
 
         prices = sarima_data[self.data_feature].astype(float).values.tolist()
@@ -123,9 +190,3 @@ class SARIMAModelService:
 
         return result
 
-
-
-if __name__ == "__main__":
-    service = SARIMAModelService('AAPL')
-    prediction = service.predict(steps=1)
-    print(prediction)

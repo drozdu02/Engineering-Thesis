@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from curl_cffi import requests
 
 class StockInformationService:
+    """Service to get sotck indicators."""
     def __init__(self, ticker : str, years : int = None):
         self.ticker = ticker
         self.years = years
@@ -23,22 +24,27 @@ class StockInformationService:
         return news
 
     def __get_market_cap(self):
+        """Get market capitalization for a specific ticker."""
         data = self.__get_data()
         return data.fast_info.market_cap
 
     def __get_last_price(self):
+        """Get last price for a specific ticker."""
         data = self.__get_data()
         return data.fast_info.last_price
 
     def __get_last_volume(self):
+        """Get last volume for a specific ticker."""
         data = self.__get_data()
         return data.fast_info.last_volume
 
     def __get_previous_close(self):
+        """Get previous close for a specific ticker."""
         data = self.__get_data()
         return data.info['previousClose']
 
     def __price_change_percent(self):
+        """Calculate price change percent."""
         last_price = self.__get_last_price()
         previous_close = self.__get_previous_close()
         change_percent = ((last_price - previous_close) / previous_close) * 100
@@ -70,6 +76,7 @@ class StockInformationService:
         return data
 
     def __convert_market_status_data(self):
+        """Convert market status data to a clean list of objects."""
         market_cap = self.__get_market_cap()
         last_price = self.__get_last_price()
         last_volume = self.__get_last_volume()
@@ -89,12 +96,10 @@ class StockInformationService:
         return data
 
     def get_market_status_data(self):
+        """Get method for market status data."""
         data = self.__convert_market_status_data()
         return data
 
-if __name__ == "__main__":
-    service = StockInformationService(ticker='AAPL', years=1)
-    data = service.get_market_status_data()
-    print(data)
+
 
 

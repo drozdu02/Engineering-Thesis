@@ -220,15 +220,3 @@ class IndicatorsService:
         for d, p in zip(dates, prices)]
         return chart_data
 
-if __name__ == "__main__":
-    service = IndicatorsService("AAPL")
-    # bollinger_bandwidth = service.bollinger()
-    # print(bollinger_bandwidth)
-    # vol = service.volatility_for_endpoint()
-    # print(vol)
-    # ema = service.alma_for_endpoint()
-    # print(ema)
-    # test = service.indicators(indicator="SMA")
-    # print(test)
-    data = service.get_data()
-    print(data)
