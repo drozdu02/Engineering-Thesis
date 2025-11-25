@@ -1,0 +1,45 @@
+# Python
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.log
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Środowisko wirtualne (najważniejsze!)
+venv/
+.venv/
+env/
+.env/
+
+# Baza danych (nie powinna być w obrazie)
+*.db
+*.sqlite3
+db.sqlite3
+
+# Pliki TensorFlow/Keras
+forecast/src/logs/
+forecast/src/model/*.h5
+
+# Pliki danych
+forecast/src/data/spadek/*
+forecast/src/data/wzrost/*
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Pliki tymczasowe
+*.tmp
+*.bak
+*~

@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.cache/
+dist/
+.git
+.gitignore
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+.env.local
+.env.*.local
+coverage/
+.nyc_output/
