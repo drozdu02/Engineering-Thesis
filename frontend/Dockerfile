@@ -10,14 +10,12 @@ COPY . .
 
 RUN npm run build
 
-# Etap uruchamiania
 FROM node:18-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Skopiuj zbudowaną aplikację
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json

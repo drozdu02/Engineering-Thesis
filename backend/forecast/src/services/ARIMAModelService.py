@@ -10,8 +10,7 @@ from pandas.tseries.offsets import BDay
 from statsmodels.tsa.stattools import adfuller
 
 
-# from .process_data import ProcessData
-from process_data import ProcessData
+from .process_data import ProcessData
 
 warnings.filterwarnings("ignore")
 
@@ -218,9 +217,3 @@ class ARIMAModelService:
             }
         ]
         return result
-
-
-if __name__ == "__main__":
-    service = ARIMAModelService(ticker="TSLA", data_feature="close", period="10y", use_returns=True, use_tuning=True)
-    result = service.predict()
-    print(result[0]['accuracy'])

@@ -143,16 +143,16 @@ class BiGRUModelService:
         y_test_true = scaler.inverse_transform(y_test.reshape(-1, 1))
 
         plt.figure(figsize=(12, 6))
-        plt.plot(y_train_true, label='Trening - Rzeczywiste', color='blue')
-        plt.plot(y_train_pred, label='Trening - Predykcja', color='red', linestyle='--')
+        plt.plot(y_train_true, label='Training - True', color='blue')
+        plt.plot(y_train_pred, label='Training - Predicted', color='red', linestyle='--')
         plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
-                y_test_true, label='Test - Rzeczywiste', color='green')
+                y_test_true, label='Test - True', color='green')
         plt.plot(range(len(y_train_true), len(y_train_true)+len(y_test_true)),
-                y_test_pred, label='Test - Predykcja', color='orange', linestyle='--')
+                y_test_pred, label='Test - Predicted', color='orange', linestyle='--')
 
-        plt.title(f'Wydajność modelu BiGRU')
-        plt.xlabel('Czas (próbki)')
-        plt.ylabel('Cena')
+        plt.title(f'Performance of BiGRU Model')
+        plt.xlabel('Time (samples)')
+        plt.ylabel('Price')
         plt.legend()
         plt.grid(alpha=0.3)
         plt.tight_layout()

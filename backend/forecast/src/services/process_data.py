@@ -29,6 +29,8 @@ class ProcessData:
             if data_feature not in df.columns:
                 raise KeyError(f"Feature '{data_feature}' not found in columns {df.columns}")
             series = df[data_feature]
+        
+        test = yf.Ticker(ticker)
 
         return series.values.reshape(-1, 1)
 
